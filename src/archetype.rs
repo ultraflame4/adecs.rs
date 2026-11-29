@@ -1,7 +1,5 @@
 use std::{
-    collections::HashSet,
-    hash::{DefaultHasher, Hasher},
-    ops::BitXor,
+    collections::{HashMap, HashSet}, hash::{DefaultHasher, Hasher}, ops::BitXor,
 };
 
 use crate::component::{ComponentId, ComponentInstance, HasComponentId};

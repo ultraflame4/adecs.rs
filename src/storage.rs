@@ -1,0 +1,63 @@
+#[derive(Debug, Clone, Copy)]
+pub struct DenseIndex(pub usize);
+#[derive(Debug, Clone, Copy)]
+pub struct SparseIndex(pub usize);
+
+pub struct DenseStorage<T> {
+    pub dense: Vec<T>,
+    dense_to_sparse: Vec<SparseIndex>,
+    /// Sparse slots, each item may point to item in dense
+    sparse: Vec<Option<DenseIndex>>,
+    /// Free sparse slots
+    free: Vec<SparseIndex>,
+}
+
+impl<T> DenseStorage<T> {
+    /// Returns the last dense index, and their sparse index.
+    fn _swap_target(&mut self) -> SparseIndex {
+        let dense = DenseIndex(self.dense.len() - 1);
+        let sparse = self.dense_to_sparse[dense.0];
+        sparse
+    }
+
+    /// Swap removes the dense array at index
+    fn _swap_remove_dense(&mut self, dense: DenseIndex) -> T {
+        // Swap remove dense index first.
+        let removed = self.dense.swap_remove(dense.0);
+        // The last dense item has been swapped, remove their old dense to sparse mapping.
+        self.dense_to_sparse.pop();
+        removed
+    }
+
+    /// Swap remove the item at the sparse index.
+    ///
+    /// This will swap remove the dense item.
+    ///
+    /// Returns None if item is already removed.
+    ///
+    /// Panics if sparse index does not exists!
+    fn _swap_remove(&mut self, sparse_index: SparseIndex) -> Option<T> {
+        let dest = self.sparse[sparse_index.0]?;
+        let swap_target = self._swap_target();
+        // Swap remove dense index first.
+        let removed = self._swap_remove_dense(dest);
+        // Update the swap target sparse mapping.
+        self.sparse[swap_target.0] = Some(dest);
+        // Update dense to swap
+        self.dense_to_sparse[dest.0] = swap_target;
+        // Update the sparse_index, as its item has been removed.
+        self.sparse[sparse_index.0] = None;
+        self.free.push(sparse_index);
+
+        Some(removed)
+    }
+    /// Removes item stored at specified sparse index. (Swap Remove).
+    ///
+    /// Returns None if item does not exists or has already been removed.
+    pub fn remove(&mut self, sparse_index: SparseIndex) -> Option<T> {
+        if sparse_index.0 >= self.sparse.len() {
+            return None;
+        }
+        self._swap_remove(sparse_index)
+    }
+}
