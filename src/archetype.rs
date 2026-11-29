@@ -65,8 +65,11 @@ impl Archetype {
 pub struct ComponentBundle<'a>(HashMap<ComponentId, &'a mut [u8]>);
 
 impl<'a> ComponentBundle<'a> {
-    pub fn data(&mut self, component: ComponentId) -> &'a mut [u8] {
-        todo!()
+    pub fn data(&mut self, component: ComponentId) -> &mut [u8] {
+        match self.0.get_mut(&component) {
+            Some(x) => x,
+            None => panic!("Component not found!"),
+        }
     }
 }
 
