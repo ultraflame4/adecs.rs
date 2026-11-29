@@ -19,7 +19,7 @@ impl<'a> QueryMut<'a> {
     pub fn total(&self) -> usize {
         self.max
     }
-    pub fn next(&'a mut self) -> Option<ComponentBundle<'a>> {
+    pub fn next(&mut self) -> Option<ComponentBundle<'_>> {
         let progress = self._next - self.offset;
 
         let current_archetype = {
@@ -70,6 +70,9 @@ impl World {
             archetypes,
         }
     }
+    pub fn create_query_filter(components: &[ComponentId]) -> HashSet<ComponentId> {
+        components.iter().cloned().collect::<HashSet<_>>()
+    }
 }
 
 #[cfg(test)]
@@ -80,7 +83,7 @@ mod tests {
     };
 
     #[test]
-    fn basic_query() {
+    fn basic_query_iter() {
         let mut world = World::default();
         let ctype_a = ComponentId::from_str("component.a");
         world.register_component(ComponentType {
@@ -103,6 +106,12 @@ mod tests {
                 .attach(ComponentInstance::new(ctype_b, vec![0u8]))
                 .unwrap();
             ebuilder.finish();
+        }
+
+        let filter = World::create_query_filter(&[ctype_a, ctype_b]);
+        let mut query = world._query(&filter);
+        while let Some(next) = query.next() {
+            print!("iter!")
         }
     }
 }
