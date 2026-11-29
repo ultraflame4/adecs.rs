@@ -12,6 +12,17 @@ pub struct DenseStorage<T> {
     free: Vec<SparseIndex>,
 }
 
+impl<T> Default for DenseStorage<T> {
+    fn default() -> Self {
+        Self {
+            dense: Default::default(),
+            dense_to_sparse: Default::default(),
+            sparse: Default::default(),
+            free: Default::default(),
+        }
+    }
+}
+
 impl<T> DenseStorage<T> {
     /// Asserts that the storage is valid.
     pub fn assert_valid(&self) {
