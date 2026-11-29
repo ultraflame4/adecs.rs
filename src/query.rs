@@ -1,4 +1,7 @@
-use std::collections::{HashSet, VecDeque};
+use std::{
+    collections::{HashSet, VecDeque},
+    sync::Arc,
+};
 
 use crate::{
     archetype::{Archetype, ComponentBundle},
@@ -7,7 +10,7 @@ use crate::{
 };
 
 pub struct QueryMut<'a> {
-    filter: &'a HashSet<ComponentId>,
+    filter: &'a QueryFilter,
     archetypes: Vec<&'a mut Archetype>,
     archetype: Option<&'a mut Archetype>,
     offset: usize,
@@ -44,18 +47,25 @@ impl<'a> QueryMut<'a> {
         let data = current_archetype
             .storage
             .dense
-            .get_dense(index, self.filter);
+            .get_dense(index, &self.filter.0);
 
         Some(data)
     }
 }
 
+pub struct QueryFilter(HashSet<ComponentId>);
+impl QueryFilter {
+    pub fn from_slice(components: &[ComponentId]) -> QueryFilter {
+        QueryFilter(components.iter().cloned().collect::<HashSet<_>>().into())
+    }
+}
+
 impl World {
-    pub fn _query<'a>(&'a mut self, components: &'a HashSet<ComponentId>) -> QueryMut<'a> {
+    pub fn _query<'a>(&'a mut self, filter: &'a QueryFilter) -> QueryMut<'a> {
         let mut archetypes = Vec::with_capacity(self.archetypes.len());
         let mut max = 0;
         for (_, archetype) in &mut self.archetypes {
-            if archetype.contains(components) {
+            if archetype.contains(&filter.0) {
                 max += archetypes.len();
                 archetypes.push(archetype);
             }
@@ -64,14 +74,11 @@ impl World {
         QueryMut {
             _next: 0,
             offset: 0,
-            filter: components,
+            filter,
             max,
             archetype: archetypes.pop(),
             archetypes,
         }
-    }
-    pub fn create_query_filter(components: &[ComponentId]) -> HashSet<ComponentId> {
-        components.iter().cloned().collect::<HashSet<_>>()
     }
 }
 
@@ -79,6 +86,7 @@ impl World {
 mod tests {
     use crate::{
         component::{ComponentId, ComponentInstance, ComponentType},
+        query::QueryFilter,
         world::World,
     };
 
@@ -108,7 +116,7 @@ mod tests {
             ebuilder.finish();
         }
 
-        let filter = World::create_query_filter(&[ctype_a, ctype_b]);
+        let filter = QueryFilter::from_slice(&[ctype_a, ctype_b]);
         let mut query = world._query(&filter);
         while let Some(next) = query.next() {
             print!("iter!")

@@ -92,7 +92,7 @@ impl ArchetypeStorageBackend {
         }
     }
 
-    pub fn get_dense(&mut self, index: usize, filter: &HashSet<ComponentId>) -> ComponentBundle {
+    pub fn get_dense(&mut self, index: usize, filter: &HashSet<ComponentId>) -> ComponentBundle<'_> {
         let mut map = HashMap::new();
         for (k, v) in &mut self.components {
             if filter.contains(&k) {
