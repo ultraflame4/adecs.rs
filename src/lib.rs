@@ -5,4 +5,5 @@ mod archetype;
 mod errors;
 mod storage;
 mod query;
+mod filter;
 mod identity_hash;

@@ -6,6 +6,8 @@ use std::{
 use crate::{
     archetype::{Archetype, ComponentBundle},
     component::{ComponentData, ComponentId},
+    filter::QueryFilter,
+    identity_hash::IdentitySet,
     world::World,
 };
 
@@ -53,20 +55,12 @@ impl<'a> QueryMut<'a> {
     }
 }
 
-
-pub struct QueryFilter(HashSet<ComponentId>);
-impl QueryFilter {
-    pub fn from_slice(components: &[ComponentId]) -> QueryFilter {
-        QueryFilter(components.iter().cloned().collect::<HashSet<_>>().into())
-    }
-}
-
 impl World {
     pub fn _query<'a>(&'a mut self, filter: &'a QueryFilter) -> QueryMut<'a> {
         let mut archetypes = Vec::with_capacity(self.archetypes.len());
         let mut max = 0;
         for (_, archetype) in &mut self.archetypes {
-            if archetype.contains(&filter.0) {
+            if archetype.contains(&filter) {
                 max += archetypes.len();
                 archetypes.push(archetype);
             }

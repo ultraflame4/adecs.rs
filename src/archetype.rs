@@ -5,8 +5,7 @@ use std::{
 };
 
 use crate::{
-    component::{ComponentData, ComponentId, ComponentInstance, HasComponentId},
-    storage::{self, DenseStorage, SparseIndex},
+    component::{ComponentData, ComponentId, ComponentInstance, HasComponentId}, filter::QueryFilter, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -30,7 +29,7 @@ impl ArchetypeId {
 /// Storage that stores multiple components together as an archetype
 pub struct Archetype {
     id: ArchetypeId,
-    ctypes: HashSet<ComponentId>,
+    ctypes: IdentitySet<ComponentId>,
     pub(crate) storage: DenseStorage<ArchetypeStorageBackend>,
 }
 
@@ -39,7 +38,7 @@ impl Archetype {
         let ctypes = components
             .iter()
             .map(HasComponentId::id)
-            .collect::<HashSet<_>>();
+            .collect::<IdentitySet<_>>();
         Self {
             id: ArchetypeId::from_components(components),
             storage: DenseStorage::new(ArchetypeStorageBackend::new(&ctypes)),
@@ -50,8 +49,8 @@ impl Archetype {
     pub fn has(&self, component_id: &ComponentId) -> bool {
         self.ctypes.contains(component_id)
     }
-    pub fn contains(&self, components: &HashSet<ComponentId>) -> bool {
-        self.ctypes.is_superset(components)
+    pub fn contains(&self, components: &QueryFilter) -> bool {
+        self.ctypes.is_superset(&components.0)
     }
 
     pub fn insert(&mut self, components: &[ComponentInstance]) -> SparseIndex {
@@ -79,7 +78,7 @@ pub struct ArchetypeStorageBackend {
     count: usize,
 }
 impl ArchetypeStorageBackend {
-    pub fn new(ctypes: &HashSet<ComponentId>) -> Self {
+    pub fn new(ctypes: &IdentitySet<ComponentId>) -> Self {
         let components = {
             let mut map = HashMap::with_capacity(ctypes.len());
             for cid in ctypes {
@@ -96,7 +95,7 @@ impl ArchetypeStorageBackend {
     pub fn get_dense(
         &mut self,
         index: usize,
-        filter: &HashSet<ComponentId>,
+        filter: &IdentitySet<ComponentId>,
     ) -> ComponentBundle<'_> {
         let mut map = HashMap::new();
         for (k, v) in &mut self.components {
