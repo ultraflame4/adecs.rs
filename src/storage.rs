@@ -13,6 +13,16 @@ pub struct DenseStorage<T> {
 }
 
 impl<T> DenseStorage<T> {
+    /// Asserts that the storage is valid.
+    pub fn assert_valid(&self) {
+        let d2s = self.dense_to_sparse.len();
+        let d = self.dense.len();
+        assert!(
+            d == d2s,
+            "`dense_to_sparse` array length is outdated! Expected {d}, got {d2s}"
+        )
+    }
+
     /// Returns the last dense index, and their sparse index.
     fn _swap_target(&mut self) -> SparseIndex {
         let dense = DenseIndex(self.dense.len() - 1);
