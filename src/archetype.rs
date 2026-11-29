@@ -5,7 +5,7 @@ use std::{
 };
 
 use crate::{
-    component::{ComponentData, ComponentId, ComponentInstance, HasComponentId}, filter::QueryFilter, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
+    component::{ComponentData, QueryFilter, ComponentId, ComponentInstance, HasComponentId}, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]

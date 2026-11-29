@@ -3,6 +3,8 @@ use std::{
     hash::{DefaultHasher, Hash, Hasher},
 };
 
+use crate::identity_hash::IdentitySet;
+
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ComponentId(pub(crate) u64);
 
@@ -93,5 +95,12 @@ impl HasComponentId for ComponentInstance {
 impl HasComponentId for ComponentId {
     fn id(&self) -> ComponentId {
         *self
+    }
+}
+
+pub struct QueryFilter(pub IdentitySet<ComponentId>);
+impl QueryFilter {
+    pub fn from_slice(components: &[ComponentId]) -> Self {
+        Self(components.iter().cloned().collect::<IdentitySet<_>>().into())
     }
 }

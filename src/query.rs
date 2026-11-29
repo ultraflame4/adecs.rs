@@ -5,8 +5,7 @@ use std::{
 
 use crate::{
     archetype::{Archetype, ComponentBundle},
-    component::{ComponentData, ComponentId},
-    filter::QueryFilter,
+    component::{ComponentData, QueryFilter, ComponentId},
     identity_hash::IdentitySet,
     world::World,
 };
@@ -80,9 +79,7 @@ impl World {
 #[cfg(test)]
 mod tests {
     use crate::{
-        component::{ComponentId, ComponentInstance, ComponentType},
-        query::QueryFilter,
-        world::World,
+        component::{QueryFilter, ComponentId, ComponentInstance, ComponentType}, world::World,
     };
 
     #[test]
