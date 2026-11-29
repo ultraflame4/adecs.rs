@@ -102,4 +102,218 @@ impl<T> DenseStorage<T> {
     pub fn len(&self) -> usize {
         self.dense.len()
     }
+
+    pub fn is_empty(&self) -> bool {
+        self.dense.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // ── Add ──────────────────────────────────────────────────────────
+
+    #[test]
+    fn add_single() {
+        let mut storage = DenseStorage::default();
+        let idx = storage.add(42i32);
+
+        storage.assert_valid();
+        assert_eq!(idx, SparseIndex(0));
+        assert_eq!(storage.len(), 1);
+        assert!(!storage.is_empty());
+        assert_eq!(storage.dense, vec![42]);
+    }
+
+    #[test]
+    fn add_multiple() {
+        let mut storage = DenseStorage::default();
+        let a = storage.add("a");
+        let b = storage.add("b");
+        let c = storage.add("c");
+
+        storage.assert_valid();
+        assert_eq!(a, SparseIndex(0));
+        assert_eq!(b, SparseIndex(1));
+        assert_eq!(c, SparseIndex(2));
+        assert_eq!(storage.len(), 3);
+        assert_eq!(storage.dense, vec!["a", "b", "c"]);
+    }
+
+    #[test]
+    fn add_many() {
+        let mut storage = DenseStorage::default();
+        for i in 0..100 {
+            let idx = storage.add(i);
+            assert_eq!(idx, SparseIndex(i));
+        }
+        storage.assert_valid();
+        assert_eq!(storage.len(), 100);
+    }
+
+    // ── Remove ───────────────────────────────────────────────────────────
+
+    #[test]
+    fn remove_single() {
+        let mut storage = DenseStorage::default();
+        let idx = storage.add("x");
+        let removed = storage.remove(idx);
+
+        storage.assert_valid();
+        assert_eq!(removed, Some("x"));
+        assert_eq!(storage.len(), 0);
+        assert!(storage.dense.is_empty());
+    }
+
+    #[test]
+    fn remove_middle_keeps_dense_consistent() {
+        let mut storage = DenseStorage::default();
+        let _a = storage.add(10);
+        let b = storage.add(20);
+        let c = storage.add(30);
+
+        // Remove the middle item (sparse index 1, dense index 1).
+        let removed = storage.remove(b);
+        storage.assert_valid();
+        assert_eq!(removed, Some(20));
+        assert_eq!(storage.len(), 2);
+
+        // Dense should now contain [10, 30] after swap-remove.
+        assert_eq!(storage.dense, vec![10, 30]);
+    }
+
+    #[test]
+    fn remove_last() {
+        let mut storage = DenseStorage::default();
+        let a = storage.add(1);
+        let b = storage.add(2);
+        let removed = storage.remove(b);
+
+        storage.assert_valid();
+        assert_eq!(removed, Some(2));
+        assert_eq!(storage.len(), 1);
+        assert_eq!(storage.dense, vec![1]);
+    }
+
+    #[test]
+    fn remove_already_removed_returns_none() {
+        let mut storage = DenseStorage::default();
+        let idx = storage.add(99);
+        storage.remove(idx);
+
+        let second = storage.remove(idx);
+        assert_eq!(second, None);
+        storage.assert_valid();
+    }
+
+    #[test]
+    fn remove_out_of_bounds_returns_none() {
+        let mut storage: DenseStorage<i32> = DenseStorage::default();
+        storage.add(7);
+
+        let result = storage.remove(SparseIndex(999));
+        assert_eq!(result, None);
+    }
+
+    // ── Add & Remove interleaved ────────────────────────────────────
+
+    #[test]
+    fn add_remove_add_reuses_free_slot() {
+        let mut storage = DenseStorage::default();
+        let a = storage.add(100);
+        let b = storage.add(200);
+
+        storage.remove(a); // frees sparse slot 0
+
+        let c = storage.add(300);
+        storage.assert_valid();
+
+        // Should reuse sparse slot 0.
+        assert_eq!(c, a);
+        assert_eq!(storage.len(), 2);
+        assert_eq!(storage.dense, vec![200, 300]);
+    }
+
+    #[test]
+    fn alternating_add_remove() {
+        let mut storage = DenseStorage::default();
+        let ids: Vec<_> = (0..10).map(|i| storage.add(i)).collect();
+
+        // Remove evens.
+        for (i, &idx) in ids.iter().enumerate() {
+            if i % 2 == 0 {
+                let removed = storage.remove(idx);
+                assert_eq!(removed, Some(i as i32));
+            }
+        }
+        storage.assert_valid();
+        assert_eq!(storage.len(), 5);
+    }
+
+    // ── Edge cases ──────────────────────────────────────────────────
+
+    #[test]
+    fn empty_storage() {
+        let storage: DenseStorage<String> = DenseStorage::default();
+        storage.assert_valid();
+        assert_eq!(storage.len(), 0);
+        assert!(storage.is_empty());
+        assert!(storage.dense.is_empty());
+    }
+
+    #[test]
+    fn remove_from_empty_returns_none() {
+        let mut storage: DenseStorage<char> = DenseStorage::default();
+        let result = storage.remove(SparseIndex(0));
+        assert_eq!(result, None);
+    }
+
+    #[test]
+    fn large_scale() {
+        let mut storage = DenseStorage::default();
+        let mut indices = Vec::new();
+
+        // Phase 1: add many.
+        for i in 0..10_000 {
+            indices.push(storage.add(i));
+        }
+        storage.assert_valid();
+        assert_eq!(storage.len(), 10_000);
+
+        // Phase 2: remove half (every other).
+        for i in (0..10_000).step_by(2) {
+            let removed = storage.remove(indices[i]);
+            assert_eq!(removed, Some(i as i32));
+        }
+        storage.assert_valid();
+        assert_eq!(storage.len(), 5_000);
+
+        // Phase 3: re-add.
+        for i in 0..5_000 {
+            storage.add(-(i as i32));
+        }
+        storage.assert_valid();
+        assert_eq!(storage.len(), 10_000);
+    }
+
+    #[test]
+    fn remove_preserves_remaining_items() {
+        let mut storage = DenseStorage::default();
+        let i0 = storage.add("zero");
+        let i1 = storage.add("one");
+        let i2 = storage.add("two");
+
+        storage.remove(i1);
+
+        // i0 should still point to "zero", wherever it lives in dense.
+        let idx0 = storage.remove(i0).unwrap();
+        let idx2 = storage.remove(i2).unwrap();
+
+        // After removing i1, dense was ["zero", "one", "two"] -> swap-remove
+        // swaps last ("two") into i1's slot, so dense becomes ["zero", "two"].
+        // Then removing i0 and i2 should still give us those values.
+        assert!(idx0 == "zero" || idx2 == "zero");
+        assert!(idx0 == "two" || idx2 == "two");
+    }
 }
