@@ -1,29 +1,57 @@
+use std::marker::PhantomData;
+
+pub trait Backend<T>: Default {
+    fn swap_remove(&mut self, target: usize) -> T;
+    fn push(&mut self, value: T);
+    fn len(&self) -> usize;
+    fn is_empty(&self) -> bool;
+}
+impl<T> Backend<T> for Vec<T> {
+    fn swap_remove(&mut self, target: usize) -> T {
+        Vec::swap_remove(self, target)
+    }
+
+    fn len(&self) -> usize {
+        Vec::len(&self)
+    }
+
+    fn push(&mut self, value: T) {
+        Vec::push(self, value);
+    }
+
+    fn is_empty(&self) -> bool {
+        Vec::is_empty(self)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct DenseIndex(pub usize);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SparseIndex(pub usize);
 
-pub struct DenseStorage<T> {
-    pub dense: Vec<T>,
+pub struct DenseStorage<T, S: Backend<T> = Vec<T>> {
+    pub dense: S,
     dense_to_sparse: Vec<SparseIndex>,
     /// Sparse slots, each item may point to item in dense
     sparse: Vec<Option<DenseIndex>>,
     /// Free sparse slots
     free: Vec<SparseIndex>,
+    _phantom: PhantomData<T>,
 }
 
-impl<T> Default for DenseStorage<T> {
+impl<T, S: Backend<T>> Default for DenseStorage<T, S> {
     fn default() -> Self {
         Self {
             dense: Default::default(),
             dense_to_sparse: Default::default(),
             sparse: Default::default(),
             free: Default::default(),
+            _phantom: PhantomData::default(),
         }
     }
 }
 
-impl<T> DenseStorage<T> {
+impl<T, S: Backend<T>> DenseStorage<T, S> {
     /// Asserts that the storage is valid.
     pub fn assert_valid(&self) {
         let d2s = self.dense_to_sparse.len();
@@ -114,7 +142,7 @@ mod tests {
     use std::collections::VecDeque;
 
     use super::*;
-
+    type DenseStorage<T> = super::DenseStorage<T, Vec<T>>;
     #[test]
     fn add() {
         let mut storage = DenseStorage::default();
