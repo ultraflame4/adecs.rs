@@ -1,20 +1,23 @@
-use std::{any::TypeId, hash::{DefaultHasher, Hash, Hasher}};
+use std::{
+    any::TypeId,
+    hash::{DefaultHasher, Hash, Hasher},
+};
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
-pub struct ComponentId(pub usize);
+pub struct ComponentId(pub(crate) u64);
 
 impl ComponentId {
     /// Mainly for dynamic components, generate their id from their name.
     pub fn from_str(s: &str) -> Self {
         let mut hasher = DefaultHasher::new();
         hasher.write(s.as_bytes());
-        Self(hasher.finish() as usize)
+        Self(hasher.finish())
     }
     /// For static components, use typeid instead.
     pub fn from_type(ty: &TypeId) -> Self {
         let mut hasher = DefaultHasher::new();
         ty.hash(&mut hasher);
-        Self(hasher.finish() as usize)
+        Self(hasher.finish())
     }
 }
 
@@ -53,7 +56,7 @@ impl ComponentData {
         }
     }
 
-    pub fn owned(&self) -> Vec<u8>{
+    pub fn owned(&self) -> Vec<u8> {
         match self {
             ComponentData::Owned(items) => items.clone(),
             ComponentData::Static(items) => items.to_vec(),
@@ -66,18 +69,18 @@ pub struct ComponentInstance {
     pub id: ComponentId,
     pub data: ComponentData,
 }
-impl ComponentInstance{
+impl ComponentInstance {
     pub fn new(id: ComponentId, data: Vec<u8>) -> ComponentInstance {
-        Self{
+        Self {
             id,
-            data: ComponentData::Owned(data)
+            data: ComponentData::Owned(data),
         }
     }
 }
 
 pub trait HasComponentId {
     fn id(&self) -> ComponentId;
-    fn _id_raw(&self) -> usize {
+    fn _id_raw(&self) -> u64 {
         self.id().0
     }
 }

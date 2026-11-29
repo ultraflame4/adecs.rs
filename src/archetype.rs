@@ -10,20 +10,20 @@ use crate::{
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
-pub struct ArchetypeId(usize);
+pub struct ArchetypeId(u64);
 impl ArchetypeId {
     pub fn from_components(components: &[impl HasComponentId]) -> Self {
-        let sum: usize = components.iter().map(HasComponentId::_id_raw).sum();
+        let sum: u64 = components.iter().map(HasComponentId::_id_raw).sum();
         let count: usize = components.len();
-        let xor: usize = components
+        let xor: u64 = components
             .iter()
             .map(HasComponentId::_id_raw)
-            .fold(0, usize::bitxor);
+            .fold(0, u64::bitxor);
         let mut hasher = DefaultHasher::new();
-        hasher.write_usize(sum);
+        hasher.write_u64(sum);
         hasher.write_usize(count);
-        hasher.write_usize(xor);
-        Self(hasher.finish() as usize)
+        hasher.write_u64(xor);
+        Self(hasher.finish() as u64)
     }
 }
 
@@ -93,7 +93,11 @@ impl ArchetypeStorageBackend {
         }
     }
 
-    pub fn get_dense(&mut self, index: usize, filter: &HashSet<ComponentId>) -> ComponentBundle<'_> {
+    pub fn get_dense(
+        &mut self,
+        index: usize,
+        filter: &HashSet<ComponentId>,
+    ) -> ComponentBundle<'_> {
         let mut map = HashMap::new();
         for (k, v) in &mut self.components {
             if filter.contains(&k) {
