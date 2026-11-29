@@ -12,8 +12,8 @@ pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
 pub type Archetypes = HashMap<ArchetypeId, Archetype>;
 
 pub struct World {
-    component_types: ComponentTypes,
-    archetypes: Archetypes,
+    pub component_types: ComponentTypes,
+    pub archetypes: Archetypes,
     pub entities: DenseStorage<Vec<EntityData>>,
 }
 

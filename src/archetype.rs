@@ -5,7 +5,8 @@ use std::{
 };
 
 use crate::{
-    component::{ComponentData, ComponentId, ComponentInstance, HasComponentId}, storage::{self, DenseStorage, SparseIndex},
+    component::{ComponentData, ComponentId, ComponentInstance, HasComponentId},
+    storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -30,7 +31,7 @@ impl ArchetypeId {
 pub struct Archetype {
     id: ArchetypeId,
     ctypes: HashSet<ComponentId>,
-    storage: DenseStorage<ArchetypeStorageBackend>,
+    pub(crate) storage: DenseStorage<ArchetypeStorageBackend>,
 }
 
 impl Archetype {
@@ -49,12 +50,23 @@ impl Archetype {
     pub fn has(&self, component_id: &ComponentId) -> bool {
         self.ctypes.contains(component_id)
     }
+    pub fn contains(&self, components: &HashSet<ComponentId>) -> bool {
+        self.ctypes.is_superset(components)
+    }
 
     pub fn insert(&mut self, components: &[ComponentInstance]) -> SparseIndex {
         self.storage.add(components)
     }
-    pub fn remove(&mut self, index: SparseIndex) -> Option<Vec<ComponentInstance>>  {
+    pub fn remove(&mut self, index: SparseIndex) -> Option<Vec<ComponentInstance>> {
         self.storage.remove(index)
+    }
+}
+
+pub struct ComponentBundle<'a>(HashMap<ComponentId, &'a mut [u8]>);
+
+impl<'a> ComponentBundle<'a> {
+    pub fn data(&mut self, component: ComponentId) -> &'a mut [u8] {
+        todo!()
     }
 }
 
@@ -75,6 +87,16 @@ impl ArchetypeStorageBackend {
             components,
             count: 0,
         }
+    }
+
+    pub fn get_dense(&mut self, index: usize, filter: &HashSet<ComponentId>) -> ComponentBundle {
+        let mut map = HashMap::new();
+        for (k, v) in &mut self.components {
+            if filter.contains(&k) {
+                map.insert(*k, v[index].as_mut_slice());
+            }
+        }
+        ComponentBundle(map)
     }
 }
 
