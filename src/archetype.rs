@@ -65,6 +65,7 @@ impl Archetype {
 pub struct ComponentBundle<'a>(HashMap<ComponentId, &'a mut [u8]>);
 
 impl<'a> ComponentBundle<'a> {
+    /// Get the component data (bytes for the component id from this bundle.
     pub fn data(&mut self, component: ComponentId) -> &mut [u8] {
         match self.0.get_mut(&component) {
             Some(x) => x,

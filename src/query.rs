@@ -53,6 +53,7 @@ impl<'a> QueryMut<'a> {
     }
 }
 
+
 pub struct QueryFilter(HashSet<ComponentId>);
 impl QueryFilter {
     pub fn from_slice(components: &[ComponentId]) -> QueryFilter {
