@@ -15,13 +15,11 @@ pub struct QueryMut<'a> {
     max: usize,
 }
 
-impl<'a> Iterator for QueryMut<'a> {
-    type Item = ComponentBundle<'a>;
-    fn size_hint(&self) -> (usize, Option<usize>) {
-        let left = self.max - self._next;
-        (left, Some(left))
+impl<'a> QueryMut<'a> {
+    pub fn total(&self) -> usize {
+        self.max
     }
-    fn next(&mut self) -> Option<Self::Item> {
+    pub fn next(&'a mut self) -> Option<ComponentBundle<'a>> {
         let progress = self._next - self.offset;
 
         let current_archetype = {
@@ -51,7 +49,6 @@ impl<'a> Iterator for QueryMut<'a> {
         Some(data)
     }
 }
-impl<'a> ExactSizeIterator for QueryMut<'a> {}
 
 impl World {
     pub fn _query<'a>(&'a mut self, components: &'a HashSet<ComponentId>) -> QueryMut<'a> {
