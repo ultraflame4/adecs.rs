@@ -5,6 +5,7 @@ use crate::{
     component::{ComponentId, ComponentInstance, ComponentType},
     entity::Entity,
     errors::WorldError,
+    storage::{DenseStorage, SparseIndex},
 };
 
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
@@ -13,6 +14,7 @@ pub type Archetypes = HashMap<ArchetypeId, Archetype>;
 pub struct World {
     component_types: ComponentTypes,
     archetypes: Archetypes,
+    pub entities: DenseStorage<Vec<EntityData>>,
 }
 
 impl World {
@@ -27,16 +29,20 @@ impl World {
     pub fn new_entity(&mut self) -> SpawnEntity {
         SpawnEntity {
             components: vec![],
-            entity: self.reserve_entity(),
             world: self,
         }
     }
 }
 
+pub struct EntityData {
+    archetype: ArchetypeId,
+    sparse: SparseIndex,
+}
+
 /// Entity Builder. Executes on `finish()` or `Drop`
 pub struct SpawnEntity<'a> {
-    pub entity: Entity,
     pub world: &'a mut World,
+
     pub components: Vec<ComponentInstance>,
 }
 impl<'a> SpawnEntity<'a> {
@@ -57,7 +63,7 @@ impl<'a> SpawnEntity<'a> {
         ArchetypeId::from_components(&self.components)
     }
 
-    pub fn finish(&mut self) {
+    pub fn finish(&mut self) -> Entity {
         let archetype_id = self.archetype_id();
         let archetype = self
             .world
@@ -65,7 +71,12 @@ impl<'a> SpawnEntity<'a> {
             .entry(archetype_id)
             .or_insert_with(|| Archetype::new(&self.components));
 
-        let dense_id = archetype.insert(&self.components);
+        let sparse = archetype.insert(&self.components);
+        let entity = self.world.entities.add(EntityData {
+            archetype: archetype_id,
+            sparse,
+        });
+        Entity(entity)
     }
 }
 
