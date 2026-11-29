@@ -1,14 +1,16 @@
 use std::marker::PhantomData;
 
-pub trait Backend: Default {
+pub trait Backend {
     type Data;
+    type AddData<'a>;
     fn swap_remove(&mut self, target: usize) -> Self::Data;
-    fn push(&mut self, value: Self::Data);
+    fn push(&mut self, value: Self::AddData<'_>);
     fn len(&self) -> usize;
     fn is_empty(&self) -> bool;
 }
 impl<T> Backend for Vec<T> {
     type Data = T;
+    type AddData<'a> = T;
     fn swap_remove(&mut self, target: usize) -> T {
         Vec::swap_remove(self, target)
     }
@@ -17,8 +19,8 @@ impl<T> Backend for Vec<T> {
         Vec::len(&self)
     }
 
-    fn push(&mut self, value: T) {
-        Vec::push(self, value);
+    fn push(&mut self, value: Self::AddData<'_>) {
+        Vec::push(self, value.into());
     }
 
     fn is_empty(&self) -> bool {
@@ -39,15 +41,20 @@ pub struct DenseStorage<S: Backend> {
     /// Free sparse slots
     free: Vec<SparseIndex>,
 }
-
-impl<S: Backend> Default for DenseStorage<S> {
-    fn default() -> Self {
+impl<S: Backend> DenseStorage<S> {
+    pub fn new(backend: S) -> Self {
         Self {
-            dense: Default::default(),
+            dense: backend,
             dense_to_sparse: Default::default(),
             sparse: Default::default(),
             free: Default::default(),
         }
+    }
+}
+
+impl<S: Backend + Default> Default for DenseStorage<S> {
+    fn default() -> Self {
+        Self::new(Default::default())
     }
 }
 
@@ -110,7 +117,7 @@ impl<S: Backend> DenseStorage<S> {
     }
 
     /// Stores an item.
-    pub fn add(&mut self, item: S::Data) -> SparseIndex {
+    pub fn add(&mut self, item: S::AddData<'_>) -> SparseIndex {
         // Add to dense first
         let dense_idx = DenseIndex(self.dense.len());
         self.dense.push(item);

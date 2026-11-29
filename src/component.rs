@@ -34,7 +34,7 @@ impl ComponentType {
         instance.id == self.id && instance.data.len() == self.size
     }
 }
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum ComponentData {
     Owned(Vec<u8>),
     Static(&'static [u8]),
@@ -50,6 +50,13 @@ impl ComponentData {
         match self {
             ComponentData::Owned(items) => items.as_slice(),
             ComponentData::Static(items) => items,
+        }
+    }
+
+    pub fn owned(&self) -> Vec<u8>{
+        match self {
+            ComponentData::Owned(items) => items.clone(),
+            ComponentData::Static(items) => items.to_vec(),
         }
     }
 }
