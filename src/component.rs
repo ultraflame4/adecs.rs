@@ -66,6 +66,14 @@ pub struct ComponentInstance {
     pub id: ComponentId,
     pub data: ComponentData,
 }
+impl ComponentInstance{
+    pub fn new(id: ComponentId, data: Vec<u8>) -> ComponentInstance {
+        Self{
+            id,
+            data: ComponentData::Owned(data)
+        }
+    }
+}
 
 pub trait HasComponentId {
     fn id(&self) -> ComponentId;

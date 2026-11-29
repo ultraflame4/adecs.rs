@@ -71,3 +71,38 @@ impl World {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        component::{ComponentId, ComponentInstance, ComponentType},
+        world::World,
+    };
+
+    #[test]
+    fn basic_query() {
+        let mut world = World::default();
+        let ctype_a = ComponentId::from_str("component.a");
+        world.register_component(ComponentType {
+            id: ctype_a,
+            size: 0,
+        });
+        let ctype_b = ComponentId::from_str("component.b");
+        world.register_component(ComponentType {
+            id: ctype_b,
+            size: 0,
+        });
+
+        // Spawn entity
+        {
+            let mut ebuilder = world.new_entity();
+            ebuilder
+                .attach(ComponentInstance::new(ctype_a, vec![0u8]))
+                .unwrap();
+            ebuilder
+                .attach(ComponentInstance::new(ctype_b, vec![0u8]))
+                .unwrap();
+            ebuilder.finish();
+        }
+    }
+}

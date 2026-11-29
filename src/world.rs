@@ -11,6 +11,7 @@ use crate::{
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
 pub type Archetypes = HashMap<ArchetypeId, Archetype>;
 
+#[derive(Default)]
 pub struct World {
     pub component_types: ComponentTypes,
     pub archetypes: Archetypes,
@@ -18,7 +19,7 @@ pub struct World {
 }
 
 impl World {
-    pub fn dynamic_component(&mut self, ctype: ComponentType) -> Option<ComponentType> {
+    pub fn register_component(&mut self, ctype: ComponentType) -> Option<ComponentType> {
         self.component_types.insert(ctype.id, ctype)
     }
     
