@@ -26,13 +26,14 @@ impl ArchetypeId {
     }
 }
 
-pub struct Archetype {
+/// Storage that stores multiple components together as an archetype
+pub struct ArchetypeStorage {
     id: ArchetypeId,
     ctypes: HashSet<ComponentId>,
     storage: DenseStorage<ArchetypeStorageBackend>,
 }
 
-impl Archetype {
+impl ArchetypeStorage {
     pub fn new(components: &[impl HasComponentId]) -> Self {
         let ctypes = components
             .iter()
