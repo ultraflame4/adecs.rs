@@ -88,4 +88,10 @@ impl<T> DenseStorage<T> {
         self.dense_to_sparse.push(sparse);
         sparse
     }
+
+    pub fn len(&self) -> usize {
+        self.dense.len()
+    }
 }
+
+mod tests {}
