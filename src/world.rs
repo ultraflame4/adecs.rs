@@ -8,7 +8,7 @@ use crate::{
 };
 
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
-pub type Archetypes = HashMap<ComponentId, Archetype>;
+pub type Archetypes = HashMap<ArchetypeId, Archetype>;
 
 pub struct World {
     component_types: ComponentTypes,
@@ -20,11 +20,15 @@ impl World {
         self.component_types.insert(ctype.id, ctype)
     }
 
-    pub fn new_entity(&self) -> SpawnEntity {
+    pub fn reserve_entity(&mut self) -> Entity {
+        todo!()
+    }
+
+    pub fn new_entity(&mut self) -> SpawnEntity {
         SpawnEntity {
             components: vec![],
-            types: &self.component_types,
-            entity: todo!(),
+            entity: self.reserve_entity(),
+            world: self,
         }
     }
 }
@@ -32,13 +36,14 @@ impl World {
 /// Entity Builder. Executes on `finish()` or `Drop`
 pub struct SpawnEntity<'a> {
     pub entity: Entity,
-    pub types: &'a ComponentTypes,
+    pub world: &'a mut World,
     pub components: Vec<ComponentInstance>,
 }
 impl<'a> SpawnEntity<'a> {
     pub fn attach(&mut self, component: ComponentInstance) -> Result<(), WorldError> {
         let ty = self
-            .types
+            .world
+            .component_types
             .get(&component.id)
             .ok_or(WorldError::UnknownComponent(component.id))?;
         if !ty.verify_instance(&component) {
@@ -48,11 +53,20 @@ impl<'a> SpawnEntity<'a> {
         Ok(())
     }
 
-    pub fn archetype(&self) -> ArchetypeId {
+    pub fn archetype_id(&self) -> ArchetypeId {
         ArchetypeId::from_components(&self.components)
     }
 
-    pub fn finish(&mut self) {}
+    pub fn finish(&mut self) {
+        let archetype_id = self.archetype_id();
+        let archetype = self
+            .world
+            .archetypes
+            .entry(archetype_id)
+            .or_insert_with(|| Archetype::new(&self.components));
+
+        let dense_id = archetype.insert(&self.components);
+    }
 }
 
 impl<'a> Drop for SpawnEntity<'a> {

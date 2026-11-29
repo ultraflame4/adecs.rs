@@ -4,12 +4,12 @@ use std::{
     ops::BitXor,
 };
 
-use crate::component::{ComponentId, HasComponentId};
+use crate::component::{ComponentId, ComponentInstance, HasComponentId};
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ArchetypeId(usize);
 impl ArchetypeId {
-    pub fn from_components(components: &[impl HasComponentId]) -> ArchetypeId {
+    pub fn from_components(components: &[impl HasComponentId]) -> Self {
         let sum: usize = components.iter().map(HasComponentId::_id_raw).sum();
         let count: usize = components.len();
         let xor: usize = components
@@ -24,4 +24,26 @@ impl ArchetypeId {
     }
 }
 
-pub struct Archetype {}
+pub struct Archetype {
+    id: ArchetypeId,
+    ctypes: HashSet<ComponentId>,
+}
+
+impl Archetype {
+    pub fn new(components: &[impl HasComponentId]) -> Self {
+        Self {
+            id: ArchetypeId::from_components(components),
+            ctypes: components
+                .iter()
+                .map(HasComponentId::id)
+                .collect::<HashSet<_>>(),
+        }
+    }
+
+    pub fn insert(&mut self, components: &[ComponentInstance]) -> usize {
+        todo!("Add components to this archetype")
+    }
+    pub fn free(&mut self, dense_id: usize) -> usize {
+        todo!("remove components to this archetype")
+    }
+}
