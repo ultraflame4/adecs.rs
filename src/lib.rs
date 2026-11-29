@@ -4,3 +4,4 @@ mod entity;
 mod archetype;
 mod errors;
 mod storage;
+mod query;

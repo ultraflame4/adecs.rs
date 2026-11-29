@@ -21,11 +21,7 @@ impl World {
     pub fn dynamic_component(&mut self, ctype: ComponentType) -> Option<ComponentType> {
         self.component_types.insert(ctype.id, ctype)
     }
-
-    pub fn reserve_entity(&mut self) -> Entity {
-        todo!()
-    }
-
+    
     pub fn new_entity(&mut self) -> SpawnEntity {
         SpawnEntity {
             components: vec![],
