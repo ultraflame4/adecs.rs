@@ -60,4 +60,22 @@ impl<T> DenseStorage<T> {
         }
         self._swap_remove(sparse_index)
     }
+
+    /// Stores an item.
+    pub fn add(&mut self, item: T) -> SparseIndex {
+        // Add to dense first
+        let dense_idx = DenseIndex(self.dense.len());
+        self.dense.push(item);
+        // Update sparse index
+        let sparse = if let Some(free) = self.free.pop() {
+            self.sparse[free.0] = Some(dense_idx);
+            free
+        } else {
+            self.sparse.push(Some(dense_idx));
+            SparseIndex(self.sparse.len() - 1)
+        };
+        // Update dense to sparse
+        self.dense_to_sparse.push(sparse);
+        sparse
+    }
 }
