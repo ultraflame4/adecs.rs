@@ -1,14 +1,14 @@
 use std::{collections::HashMap, hash::BuildHasher};
 
 use crate::{
-    archetype::{ArchetypeStorage, ArchetypeId},
+    archetype::{Archetype, ArchetypeId},
     component::{ComponentId, ComponentInstance, ComponentType},
     entity::Entity,
     errors::WorldError,
 };
 
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
-pub type Archetypes = HashMap<ArchetypeId, ArchetypeStorage>;
+pub type Archetypes = HashMap<ArchetypeId, Archetype>;
 
 pub struct World {
     component_types: ComponentTypes,
@@ -63,7 +63,7 @@ impl<'a> SpawnEntity<'a> {
             .world
             .archetypes
             .entry(archetype_id)
-            .or_insert_with(|| ArchetypeStorage::new(&self.components));
+            .or_insert_with(|| Archetype::new(&self.components));
 
         let dense_id = archetype.insert(&self.components);
     }
