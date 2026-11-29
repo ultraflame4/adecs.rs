@@ -1,12 +1,14 @@
 use std::marker::PhantomData;
 
-pub trait Backend<T>: Default {
-    fn swap_remove(&mut self, target: usize) -> T;
-    fn push(&mut self, value: T);
+pub trait Backend: Default {
+    type Data;
+    fn swap_remove(&mut self, target: usize) -> Self::Data;
+    fn push(&mut self, value: Self::Data);
     fn len(&self) -> usize;
     fn is_empty(&self) -> bool;
 }
-impl<T> Backend<T> for Vec<T> {
+impl<T> Backend for Vec<T> {
+    type Data = T;
     fn swap_remove(&mut self, target: usize) -> T {
         Vec::swap_remove(self, target)
     }
@@ -29,29 +31,27 @@ pub struct DenseIndex(pub usize);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SparseIndex(pub usize);
 
-pub struct DenseStorage<T, S: Backend<T> = Vec<T>> {
+pub struct DenseStorage<S: Backend> {
     pub dense: S,
     dense_to_sparse: Vec<SparseIndex>,
     /// Sparse slots, each item may point to item in dense
     sparse: Vec<Option<DenseIndex>>,
     /// Free sparse slots
     free: Vec<SparseIndex>,
-    _phantom: PhantomData<T>,
 }
 
-impl<T, S: Backend<T>> Default for DenseStorage<T, S> {
+impl<S: Backend> Default for DenseStorage<S> {
     fn default() -> Self {
         Self {
             dense: Default::default(),
             dense_to_sparse: Default::default(),
             sparse: Default::default(),
             free: Default::default(),
-            _phantom: PhantomData::default(),
         }
     }
 }
 
-impl<T, S: Backend<T>> DenseStorage<T, S> {
+impl<S: Backend> DenseStorage<S> {
     /// Asserts that the storage is valid.
     pub fn assert_valid(&self) {
         let d2s = self.dense_to_sparse.len();
@@ -70,7 +70,7 @@ impl<T, S: Backend<T>> DenseStorage<T, S> {
     }
 
     /// Swap removes the dense array at index
-    fn _swap_remove_dense(&mut self, dense: DenseIndex) -> T {
+    fn _swap_remove_dense(&mut self, dense: DenseIndex) -> S::Data {
         // Swap remove dense index first.
         let removed = self.dense.swap_remove(dense.0);
         // The last dense item has been swapped, remove their old dense to sparse mapping.
@@ -85,7 +85,7 @@ impl<T, S: Backend<T>> DenseStorage<T, S> {
     /// Returns None if item is already removed.
     ///
     /// Panics if sparse index does not exists!
-    fn _swap_remove(&mut self, sparse_index: SparseIndex) -> Option<T> {
+    fn _swap_remove(&mut self, sparse_index: SparseIndex) -> Option<S::Data> {
         let dest = self.sparse[sparse_index.0]?;
         let swap_target = self._swap_target();
         // Swap remove dense index first.
@@ -102,7 +102,7 @@ impl<T, S: Backend<T>> DenseStorage<T, S> {
     /// Removes item stored at specified sparse index. (Swap Remove).
     ///
     /// Returns None if item does not exists or has already been removed.
-    pub fn remove(&mut self, sparse_index: SparseIndex) -> Option<T> {
+    pub fn remove(&mut self, sparse_index: SparseIndex) -> Option<S::Data> {
         if sparse_index.0 >= self.sparse.len() {
             return None;
         }
@@ -110,7 +110,7 @@ impl<T, S: Backend<T>> DenseStorage<T, S> {
     }
 
     /// Stores an item.
-    pub fn add(&mut self, item: T) -> SparseIndex {
+    pub fn add(&mut self, item: S::Data) -> SparseIndex {
         // Add to dense first
         let dense_idx = DenseIndex(self.dense.len());
         self.dense.push(item);
@@ -142,7 +142,7 @@ mod tests {
     use std::collections::VecDeque;
 
     use super::*;
-    type DenseStorage<T> = super::DenseStorage<T, Vec<T>>;
+    type DenseStorage<T> = super::DenseStorage<Vec<T>>;
     #[test]
     fn add() {
         let mut storage = DenseStorage::default();
