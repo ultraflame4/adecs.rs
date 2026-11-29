@@ -50,11 +50,10 @@ impl<T> DenseStorage<T> {
         let dest = self.sparse[sparse_index.0]?;
         let swap_target = self._swap_target();
         // Swap remove dense index first.
+        self.dense_to_sparse[dest.0] = swap_target;
         let removed = self._swap_remove_dense(dest);
         // Update the swap target sparse mapping.
         self.sparse[swap_target.0] = Some(dest);
-        // Update dense to swap
-        self.dense_to_sparse[dest.0] = swap_target;
         // Update the sparse_index, as its item has been removed.
         self.sparse[sparse_index.0] = None;
         self.free.push(sparse_index);
