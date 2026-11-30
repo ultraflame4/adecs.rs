@@ -7,7 +7,7 @@ use crate::storage;
 /// Does not need to know blocksize at compile time.
 pub struct BlockVec {
     pub data: Vec<u8>,
-    block_size: usize,
+    pub block_size: usize,
 }
 
 /// Utils and init
