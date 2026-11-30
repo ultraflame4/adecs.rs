@@ -88,9 +88,14 @@ impl storage::Backend for Blocks{
         let end = (index + 1) * self.block_size;
 
         let src_start = (self.len() - 1) * self.block_size;
-        let (left,right) = self.data.split_at_mut(src_start);
-        // Write swap
-        left[start..end].swap_with_slice(&mut right[..self.block_size]);
+
+
+        if index != self.len() - 1{
+            let (left,right) = self.data.split_at_mut(src_start);
+            // Write swap
+            left[start..end].swap_with_slice(&mut right[..self.block_size]);
+        }
+
         // Remove the last item
         let removed = self.data.drain(src_start..).collect();
         removed
