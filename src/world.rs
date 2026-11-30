@@ -26,8 +26,8 @@ impl World {
         ctype
     }
 
-    pub fn build_entity(&mut self) -> TrySpawnEntity {
-        TrySpawnEntity {
+    pub fn build_entity(&mut self) -> SpawnEntity {
+        SpawnEntity {
             components: vec![],
             world: self,
         }
@@ -40,12 +40,12 @@ pub struct EntityData {
 }
 
 /// Entity Builder. Executes on `finish()` or `Drop`
-pub struct TrySpawnEntity<'a> {
+pub struct SpawnEntity<'a> {
     pub world: &'a mut World,
 
     pub components: Vec<ComponentInstance>,
 }
-impl<'a> TrySpawnEntity<'a> {
+impl<'a> SpawnEntity<'a> {
     pub fn try_attach(&mut self, component: ComponentInstance) -> Result<&mut Self, WorldError> {
         let ty = self
             .world
@@ -59,6 +59,9 @@ impl<'a> TrySpawnEntity<'a> {
         Ok(self)
     }
 
+    pub fn attach(&mut self, component: ComponentInstance) -> &mut Self{
+        self.try_attach(component).expect("Failed to attach component")
+    }
 
     pub fn archetype_id(&self) -> ArchetypeId {
         ArchetypeId::from_components(&self.components)
@@ -81,7 +84,7 @@ impl<'a> TrySpawnEntity<'a> {
     }
 }
 
-impl<'a> Drop for TrySpawnEntity<'a> {
+impl<'a> Drop for SpawnEntity<'a> {
     fn drop(&mut self) {
         self.finish();
     }

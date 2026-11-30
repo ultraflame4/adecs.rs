@@ -42,36 +42,13 @@ impl ComponentType {
     pub fn new_instance(&self, data: Vec<u8>) -> ComponentInstance {
         ComponentInstance {
             ty: *self,
-            data: ComponentData::Owned(data),
+            data,
         }
     }
 }
-#[derive(Debug, Clone)]
-pub enum ComponentData {
-    Owned(Vec<u8>),
-    Static(&'static [u8]),
-}
-impl ComponentData {
-    pub fn len(&self) -> usize {
-        match self {
-            ComponentData::Owned(items) => items.len(),
-            ComponentData::Static(items) => items.len(),
-        }
-    }
-    pub fn bytes(&self) -> &[u8] {
-        match self {
-            ComponentData::Owned(items) => items.as_slice(),
-            ComponentData::Static(items) => items,
-        }
-    }
 
-    pub fn owned(&self) -> Vec<u8> {
-        match self {
-            ComponentData::Owned(items) => items.clone(),
-            ComponentData::Static(items) => items.to_vec(),
-        }
-    }
-}
+/// Alias for legacy reasons
+pub type ComponentData = Vec<u8>;
 
 #[derive(Debug)]
 pub struct ComponentInstance {
@@ -82,7 +59,7 @@ impl ComponentInstance {
     pub fn new(ty: ComponentType, data: Vec<u8>) -> ComponentInstance {
         Self {
             ty,
-            data: ComponentData::Owned(data),
+            data,
         }
     }
 }

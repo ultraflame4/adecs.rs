@@ -117,7 +117,7 @@ impl storage::Backend for ArchetypeStorageBackend {
         for (k, v) in &mut self.components {
             removed.push(ComponentInstance {
                 ty: ComponentType { id: *k, size: v.block_size },
-                data: ComponentData::Owned(v.swap_remove(target)),
+                data: v.swap_remove(target),
             });
         }
         self.count -= 1;
@@ -127,7 +127,7 @@ impl storage::Backend for ArchetypeStorageBackend {
         self.count += 1;
         for component in components {
             let array = self.components.get_mut(&component.id()).unwrap();
-            array.push(component.data.bytes());
+            array.push(&component.data);
         }
     }
 
