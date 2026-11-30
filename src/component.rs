@@ -36,7 +36,7 @@ impl ComponentType {
     /// - Component id does not match
     /// - Expected size is different.
     pub fn verify_instance(&self, instance: &ComponentInstance) -> bool {
-        instance.id == self.id && instance.data.len() == self.size
+        instance.ty.id == self.id && instance.data.len() == self.size
     }
 }
 #[derive(Debug, Clone)]
@@ -68,38 +68,42 @@ impl ComponentData {
 
 #[derive(Debug)]
 pub struct ComponentInstance {
-    pub id: ComponentId,
+    pub ty: ComponentType,
     pub data: ComponentData,
 }
 impl ComponentInstance {
-    pub fn new(id: ComponentId, data: Vec<u8>) -> ComponentInstance {
+    pub fn new(ty: ComponentType, data: Vec<u8>) -> ComponentInstance {
         Self {
-            id,
+            ty,
             data: ComponentData::Owned(data),
         }
     }
 }
 
-pub trait HasComponentId {
+pub trait HasComponentType {
     fn id(&self) -> ComponentId;
+    fn size(&self) -> usize;
     fn _id_raw(&self) -> u64 {
         self.id().0
     }
 }
 
-impl HasComponentId for ComponentType{
+impl HasComponentType for ComponentType{
     fn id(&self) -> ComponentId {
         self.id
     }
-}
-impl HasComponentId for ComponentInstance {
-    fn id(&self) -> ComponentId {
-        self.id
+
+    fn size(&self) -> usize {
+        self.size
     }
+
 }
-impl HasComponentId for ComponentId {
+impl HasComponentType for ComponentInstance {
     fn id(&self) -> ComponentId {
-        *self
+        self.ty.id
+    }
+    fn size(&self) -> usize {
+        self.ty.size
     }
 }
 

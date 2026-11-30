@@ -19,8 +19,10 @@ pub struct World {
 }
 
 impl World {
-    pub fn register_component(&mut self, ctype: ComponentType) -> Option<ComponentType> {
-        self.component_types.insert(ctype.id, ctype)
+    pub fn dynamic_component(&mut self, type_id: &str, size: usize) -> ComponentType {
+        let ctype = ComponentType { id: ComponentId::from_str(type_id), size };
+        self.component_types.insert(ctype.id, ctype);
+        ctype
     }
 
     pub fn new_entity(&mut self) -> SpawnEntity {
@@ -47,8 +49,8 @@ impl<'a> SpawnEntity<'a> {
         let ty = self
             .world
             .component_types
-            .get(&component.id)
-            .ok_or(WorldError::UnknownComponent(component.id))?;
+            .get(&component.ty.id)
+            .ok_or(WorldError::UnknownComponent(component.ty.id))?;
         if !ty.verify_instance(&component) {
             return Err(WorldError::InvalidComponent(*ty, component));
         };

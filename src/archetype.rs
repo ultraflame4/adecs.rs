@@ -5,18 +5,18 @@ use std::{
 };
 
 use crate::{
-    blockvec::BlockVec, component::{ComponentData, ComponentId, ComponentInstance, ComponentType, HasComponentId, QueryFilter}, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
+    blockvec::BlockVec, component::{ComponentData, ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter}, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ArchetypeId(u64);
 impl ArchetypeId {
-    pub fn from_components(components: &[impl HasComponentId]) -> Self {
-        let sum: u64 = components.iter().map(HasComponentId::_id_raw).sum();
+    pub fn from_components(components: &[impl HasComponentType]) -> Self {
+        let sum: u64 = components.iter().map(HasComponentType::_id_raw).sum();
         let count: usize = components.len();
         let xor: u64 = components
             .iter()
-            .map(HasComponentId::_id_raw)
+            .map(HasComponentType::_id_raw)
             .fold(0, u64::bitxor);
         let mut hasher = DefaultHasher::new();
         hasher.write_u64(sum);
@@ -41,7 +41,7 @@ impl Archetype {
             storage: DenseStorage::new(ArchetypeStorageBackend::new(&ctypes)),
             ctypes: ctypes
                 .iter()
-                .map(HasComponentId::id)
+                .map(HasComponentType::id)
                 .collect::<IdentitySet<_>>(),
         }
     }
@@ -116,7 +116,7 @@ impl storage::Backend for ArchetypeStorageBackend {
         let mut removed = Vec::with_capacity(self.components.len());
         for (k, v) in &mut self.components {
             removed.push(ComponentInstance {
-                id: *k,
+                ty: ComponentType { id: *k, size: v.block_size },
                 data: ComponentData::Owned(v.swap_remove(target)),
             });
         }
@@ -126,7 +126,7 @@ impl storage::Backend for ArchetypeStorageBackend {
     fn push(&mut self, components: Self::AddData<'_>) {
         self.count += 1;
         for component in components {
-            let array = self.components.get_mut(&component.id).unwrap();
+            let array = self.components.get_mut(&component.id()).unwrap();
             array.push(component.data.bytes());
         }
     }

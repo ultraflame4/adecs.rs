@@ -5,7 +5,7 @@ use std::{
 
 use crate::{
     archetype::{Archetype, ComponentBundle},
-    component::{ComponentData, QueryFilter, ComponentId},
+    component::{ComponentData, ComponentId, QueryFilter},
     identity_hash::IdentitySet,
     world::World,
 };
@@ -79,22 +79,16 @@ impl World {
 #[cfg(test)]
 mod tests {
     use crate::{
-        component::{QueryFilter, ComponentId, ComponentInstance, ComponentType}, world::World,
+        component::{ComponentId, ComponentInstance, ComponentType, QueryFilter},
+        world::World,
     };
 
     #[test]
     fn basic_query_iter() {
         let mut world = World::default();
-        let ctype_a = ComponentId::from_str("component.a");
-        world.register_component(ComponentType {
-            id: ctype_a,
-            size: 0,
-        });
-        let ctype_b = ComponentId::from_str("component.b");
-        world.register_component(ComponentType {
-            id: ctype_b,
-            size: 0,
-        });
+
+        let ctype_a = world.dynamic_component("component.a", 0);
+        let ctype_b = world.dynamic_component("component.b", 0);
 
         // Spawn entity
         {
@@ -108,7 +102,7 @@ mod tests {
             ebuilder.finish();
         }
 
-        let filter = QueryFilter::from_slice(&[ctype_a, ctype_b]);
+        let filter = QueryFilter::from_slice(&[ctype_a.id, ctype_b.id]);
         let mut query = world._query(&filter);
         while let Some(next) = query.next() {
             print!("iter!")
