@@ -5,6 +5,8 @@
 //! cargo bench
 //! ```
 
+use std::time::Duration;
+
 use criterion::{black_box, BatchSize, Criterion, Throughput, criterion_group, criterion_main};
 
 use ecs_aecs::{
@@ -252,5 +254,9 @@ fn bench_query(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, bench_insertion, bench_removal, bench_query);
+criterion_group!{
+    name = benches;
+    config = Criterion::default().measurement_time(Duration::from_secs(10));
+    targets = bench_insertion, bench_removal, bench_query
+}
 criterion_main!(benches);
