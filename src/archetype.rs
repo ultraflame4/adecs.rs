@@ -123,10 +123,11 @@ impl storage::Backend for ArchetypeStorageBackend {
         self.count -= 1;
         removed
     }
+    /// Panics if component is not found in this archetype.
     fn push(&mut self, components: Self::AddData<'_>) {
         self.count += 1;
         for component in components {
-            let array = self.components.get_mut(&component.id()).unwrap();
+            let array = self.components.get_mut(&component.id()).expect("ComponentId not found in archetype!");
             array.push(&component.data);
         }
     }
