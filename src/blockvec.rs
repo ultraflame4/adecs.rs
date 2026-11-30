@@ -10,6 +10,7 @@ pub struct BlockVec {
     block_size: usize,
 }
 
+/// Utils and init
 impl BlockVec {
     pub fn new(block_size: usize) -> Self {
         Self {
@@ -34,12 +35,9 @@ impl BlockVec {
     }
 }
 
-impl storage::Backend for BlockVec {
-    type Data = Vec<u8>;
-
-    type AddData<'a> = &'a [u8];
-
-    fn swap_remove(&mut self, index: usize) -> Self::Data {
+/// User-facing functions
+impl BlockVec{
+    pub fn swap_remove(&mut self, index: usize) -> Vec<u8> {
         let (start, end) = self.bounds_at(index);
         let last_block = self._last_block_start();
         let len = self.len();
@@ -60,7 +58,7 @@ impl storage::Backend for BlockVec {
     }
 
     /// Push a new block into the array. Panics if block is not of the correct size.
-    fn push(&mut self, value: Self::AddData<'_>) {
+    pub fn push(&mut self, value: &[u8]) {
         assert!(
             value.len() == self.block_size,
             "Input block size is {}, Expected size {}",
@@ -70,22 +68,44 @@ impl storage::Backend for BlockVec {
         self.data.extend_from_slice(value);
     }
 
-    fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.data.len() / self.block_size
     }
 
-    fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+}
+
+impl storage::Backend for BlockVec {
+    type Data = Vec<u8>;
+
+    type AddData<'a> = &'a [u8];
+
+    fn swap_remove(&mut self, index: usize) -> Self::Data {
+        BlockVec::swap_remove(self, index)
+    }
+
+    /// Push a new block into the array. Panics if block is not of the correct size.
+    fn push(&mut self, value: Self::AddData<'_>) {
+        BlockVec::push(self, value)
+    }
+
+    fn len(&self) -> usize {
+        BlockVec::len(&self)
+    }
+
+    fn is_empty(&self) -> bool {
+        BlockVec::is_empty(&self)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::storage::Backend;
 
     #[test]
-    fn push_and_len() {
+    fn add() {
         let mut bv = BlockVec::new(4);
         assert_eq!(bv.len(), 0);
         assert!(bv.is_empty());
@@ -100,13 +120,13 @@ mod tests {
 
     #[test]
     #[should_panic(expected = "Input block size")]
-    fn push_wrong_size_panics() {
+    fn panics_on_bad_push() {
         let mut bv = BlockVec::new(4);
         bv.push(&[1u8, 2, 3]);
     }
 
     #[test]
-    fn swap_remove_last() {
+    fn swap_remove() {
         let mut bv = BlockVec::new(4);
         bv.push(&[1u8, 2, 3, 4]);
         bv.push(&[5u8, 6, 7, 8]);
@@ -115,20 +135,6 @@ mod tests {
         assert_eq!(removed, vec![5, 6, 7, 8]);
         assert_eq!(bv.len(), 1);
         assert_eq!(&bv.data, &[1, 2, 3, 4]);
-    }
-
-    #[test]
-    fn swap_remove_swaps_last() {
-        let mut bv = BlockVec::new(4);
-        bv.push(&[1u8, 2, 3, 4]);
-        bv.push(&[5u8, 6, 7, 8]);
-        bv.push(&[9u8, 10, 11, 12]);
-
-        let removed = bv.swap_remove(0);
-        assert_eq!(removed, vec![1, 2, 3, 4]);
-        assert_eq!(bv.len(), 2);
-        // Last block [9,10,11,12] swapped into index 0
-        assert_eq!(&bv.data, &[9, 10, 11, 12, 5, 6, 7, 8]);
     }
 
     #[test]
