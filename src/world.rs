@@ -22,7 +22,7 @@ impl World {
     pub fn register_component(&mut self, ctype: ComponentType) -> Option<ComponentType> {
         self.component_types.insert(ctype.id, ctype)
     }
-    
+
     pub fn new_entity(&mut self) -> SpawnEntity {
         SpawnEntity {
             components: vec![],

@@ -5,7 +5,7 @@ use std::{
 };
 
 use crate::{
-    blockvec::BlockVec, component::{ComponentData, ComponentId, ComponentInstance, HasComponentId, QueryFilter}, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
+    blockvec::BlockVec, component::{ComponentData, ComponentId, ComponentInstance, ComponentType, HasComponentId, QueryFilter}, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -34,15 +34,15 @@ pub struct Archetype {
 }
 
 impl Archetype {
-    pub fn new(components: &[impl HasComponentId]) -> Self {
-        let ctypes = components
-            .iter()
-            .map(HasComponentId::id)
-            .collect::<IdentitySet<_>>();
+    pub fn new(ctypes: &[ComponentType]) -> Self {
+
         Self {
-            id: ArchetypeId::from_components(components),
+            id: ArchetypeId::from_components(ctypes),
             storage: DenseStorage::new(ArchetypeStorageBackend::new(&ctypes)),
-            ctypes,
+            ctypes: ctypes
+                .iter()
+                .map(HasComponentId::id)
+                .collect::<IdentitySet<_>>(),
         }
     }
 
@@ -76,16 +76,15 @@ impl<'a> ComponentBundle<'a> {
 
 
 pub struct ArchetypeStorageBackend {
-
-    components: HashMap<ComponentId, Vec<BlockVec>>,
+    components: HashMap<ComponentId, BlockVec>,
     count: usize,
 }
 impl ArchetypeStorageBackend {
-    pub fn new(ctypes: &IdentitySet<ComponentId>) -> Self {
+    pub fn new(ctypes: &[ComponentType]) -> Self {
         let components = {
             let mut map = HashMap::with_capacity(ctypes.len());
-            for cid in ctypes {
-                map.insert(*cid, vec![]);
+            for c in ctypes {
+                map.insert(c.id, BlockVec::new(c.size));
             }
             map
         };
@@ -103,7 +102,7 @@ impl ArchetypeStorageBackend {
         let mut map = HashMap::new();
         for (k, v) in &mut self.components {
             if filter.contains(&k) {
-                map.insert(*k, v[index].as_mut_slice());
+                map.insert(*k, &mut v[index]);
             }
         }
         ComponentBundle(map)
@@ -128,7 +127,7 @@ impl storage::Backend for ArchetypeStorageBackend {
         self.count += 1;
         for component in components {
             let array = self.components.get_mut(&component.id).unwrap();
-            array.push(component.data.owned());
+            array.push(component.data.bytes());
         }
     }
 

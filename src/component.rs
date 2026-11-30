@@ -87,6 +87,11 @@ pub trait HasComponentId {
     }
 }
 
+impl HasComponentId for ComponentType{
+    fn id(&self) -> ComponentId {
+        self.id
+    }
+}
 impl HasComponentId for ComponentInstance {
     fn id(&self) -> ComponentId {
         self.id
