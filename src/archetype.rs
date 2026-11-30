@@ -12,7 +12,8 @@ use crate::{
 pub struct ArchetypeId(u64);
 impl ArchetypeId {
     pub fn from_components(components: &[impl HasComponentType]) -> Self {
-        let sum: u64 = components.iter().map(HasComponentType::id_raw).sum();
+        // Actual sum here doesnt matter, we are simply trying to increase randomness of hash here
+        let sum: u64 = components.iter().map(HasComponentType::id_raw).fold(0u64, u64::wrapping_add);
         let count: usize = components.len();
         let xor: u64 = components
             .iter()
