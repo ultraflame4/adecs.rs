@@ -33,6 +33,14 @@ impl World {
             _spawned: None
         }
     }
+
+    /// Remove an entity from the world. Returns the removed component data, or `None` if
+    /// the entity was already removed or never existed.
+    pub fn remove_entity(&mut self, entity: Entity) -> Option<Vec<ComponentInstance>> {
+        let entity_data = self.entities.remove(entity.0)?;
+        let archetype = self.archetypes.get_mut(&entity_data.archetype)?;
+        archetype.remove(entity_data.sparse)
+    }
 }
 
 pub struct EntityData {
