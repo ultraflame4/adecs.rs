@@ -6,6 +6,13 @@ edition = "2024"
 [features]
 perf = []
 
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
 [dependencies]
 anyhow = "1.0.105"
 thiserror = "2.0.21"
+
+[[bench]]
+name = "bench"
+harness = false
