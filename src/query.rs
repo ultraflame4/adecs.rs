@@ -94,10 +94,10 @@ mod tests {
         {
             let mut ebuilder = world.new_entity();
             ebuilder
-                .attach(ComponentInstance::new(ctype_a, vec![]))
+                .attach(ctype_a.new_instance(vec![]))
                 .unwrap();
             ebuilder
-                .attach(ComponentInstance::new(ctype_b, vec![]))
+                .attach(ctype_b.new_instance(vec![]))
                 .unwrap();
             ebuilder.finish();
         }

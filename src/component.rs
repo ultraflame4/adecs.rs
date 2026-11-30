@@ -38,6 +38,13 @@ impl ComponentType {
     pub fn verify_instance(&self, instance: &ComponentInstance) -> bool {
         instance.ty.id == self.id && instance.data.len() == self.size
     }
+
+    pub fn new_instance(&self, data: Vec<u8>) -> ComponentInstance {
+        ComponentInstance {
+            ty: *self,
+            data: ComponentData::Owned(data),
+        }
+    }
 }
 #[derive(Debug, Clone)]
 pub enum ComponentData {
@@ -88,7 +95,7 @@ pub trait HasComponentType {
     }
 }
 
-impl HasComponentType for ComponentType{
+impl HasComponentType for ComponentType {
     fn id(&self) -> ComponentId {
         self.id
     }
@@ -96,7 +103,6 @@ impl HasComponentType for ComponentType{
     fn size(&self) -> usize {
         self.size
     }
-
 }
 impl HasComponentType for ComponentInstance {
     fn id(&self) -> ComponentId {
@@ -107,9 +113,30 @@ impl HasComponentType for ComponentInstance {
     }
 }
 
+pub trait HasComponentId {
+    fn id(&self) -> ComponentId;
+}
+
+impl<C: HasComponentType> HasComponentId for C {
+    fn id(&self) -> ComponentId {
+        HasComponentType::id(self)
+    }
+}
+impl HasComponentId for ComponentId {
+    fn id(&self) -> ComponentId {
+        *self
+    }
+}
+
 pub struct QueryFilter(pub IdentitySet<ComponentId>);
 impl QueryFilter {
-    pub fn from_slice(components: &[ComponentId]) -> Self {
-        Self(components.iter().cloned().collect::<IdentitySet<_>>().into())
+    pub fn from_slice(components: &[impl HasComponentId]) -> Self {
+        Self(
+            components
+                .iter()
+                .map(HasComponentId::id)
+                .collect::<IdentitySet<_>>()
+                .into(),
+        )
     }
 }
