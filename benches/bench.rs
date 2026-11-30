@@ -5,12 +5,11 @@
 //!
 //! Run with:
 //! ```sh
-//! cargo test --features perf --release -- --nocapture
+//! cargo bench
 //! ```
 //!
 //! For meaningful numbers always use `--release`.
 
-#![cfg(feature = "perf")]
 
 use std::time::Instant;
 
