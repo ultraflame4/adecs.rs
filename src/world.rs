@@ -19,14 +19,15 @@ pub struct World {
 }
 
 impl World {
-    pub fn dynamic_component(&mut self, type_id: &str, size: usize) -> ComponentType {
+    /// Create a new component type
+    pub fn component_type(&mut self, type_id: &str, size: usize) -> ComponentType {
         let ctype = ComponentType { id: ComponentId::from_str(type_id), size };
         self.component_types.insert(ctype.id, ctype);
         ctype
     }
 
-    pub fn new_entity(&mut self) -> SpawnEntity {
-        SpawnEntity {
+    pub fn build_entity(&mut self) -> TrySpawnEntity {
+        TrySpawnEntity {
             components: vec![],
             world: self,
         }
@@ -39,13 +40,13 @@ pub struct EntityData {
 }
 
 /// Entity Builder. Executes on `finish()` or `Drop`
-pub struct SpawnEntity<'a> {
+pub struct TrySpawnEntity<'a> {
     pub world: &'a mut World,
 
     pub components: Vec<ComponentInstance>,
 }
-impl<'a> SpawnEntity<'a> {
-    pub fn attach(&mut self, component: ComponentInstance) -> Result<(), WorldError> {
+impl<'a> TrySpawnEntity<'a> {
+    pub fn try_attach(&mut self, component: ComponentInstance) -> Result<&mut Self, WorldError> {
         let ty = self
             .world
             .component_types
@@ -55,8 +56,9 @@ impl<'a> SpawnEntity<'a> {
             return Err(WorldError::InvalidComponent(*ty, component));
         };
         self.components.push(component);
-        Ok(())
+        Ok(self)
     }
+
 
     pub fn archetype_id(&self) -> ArchetypeId {
         ArchetypeId::from_components(&self.components)
@@ -79,7 +81,7 @@ impl<'a> SpawnEntity<'a> {
     }
 }
 
-impl<'a> Drop for SpawnEntity<'a> {
+impl<'a> Drop for TrySpawnEntity<'a> {
     fn drop(&mut self) {
         self.finish();
     }

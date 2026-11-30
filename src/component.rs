@@ -134,7 +134,6 @@ impl HasComponentId for ComponentId {
     fn id_raw(&self) -> u64 {
         self.0
     }
-
 }
 
 pub struct QueryFilter(pub IdentitySet<ComponentId>);

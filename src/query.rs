@@ -87,22 +87,21 @@ mod tests {
     fn basic_query_iter() {
         let mut world = World::default();
 
-        let ctype_a = world.dynamic_component("component.a", 0);
-        let ctype_b = world.dynamic_component("component.b", 0);
+        let ctype_a = world.component_type("component.a", 0);
+        let ctype_b = world.component_type("component.b", 0);
 
         // Spawn entity
         {
-            let mut ebuilder = world.new_entity();
-            ebuilder
-                .attach(ctype_a.new_instance(vec![]))
-                .unwrap();
-            ebuilder
-                .attach(ctype_b.new_instance(vec![]))
-                .unwrap();
-            ebuilder.finish();
+            world
+                .build_entity()
+                .try_attach(ctype_a.new_instance(vec![]))
+                .unwrap()
+                .try_attach(ctype_b.new_instance(vec![]))
+                .unwrap()
+                .finish();
         }
 
-        let filter = QueryFilter::from_slice(&[ctype_a.id, ctype_b.id]);
+        let filter = QueryFilter::from_slice(&[ctype_a, ctype_b]);
         let mut query = world._query(&filter);
         while let Some(next) = query.next() {
             print!("iter!")
