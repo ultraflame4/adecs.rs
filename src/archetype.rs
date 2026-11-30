@@ -12,11 +12,11 @@ use crate::{
 pub struct ArchetypeId(u64);
 impl ArchetypeId {
     pub fn from_components(components: &[impl HasComponentType]) -> Self {
-        let sum: u64 = components.iter().map(HasComponentType::_id_raw).sum();
+        let sum: u64 = components.iter().map(HasComponentType::id_raw).sum();
         let count: usize = components.len();
         let xor: u64 = components
             .iter()
-            .map(HasComponentType::_id_raw)
+            .map(HasComponentType::id_raw)
             .fold(0, u64::bitxor);
         let mut hasher = DefaultHasher::new();
         hasher.write_u64(sum);

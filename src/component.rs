@@ -90,7 +90,7 @@ impl ComponentInstance {
 pub trait HasComponentType {
     fn id(&self) -> ComponentId;
     fn size(&self) -> usize;
-    fn _id_raw(&self) -> u64 {
+    fn id_raw(&self) -> u64 {
         self.id().0
     }
 }
@@ -115,17 +115,26 @@ impl HasComponentType for ComponentInstance {
 
 pub trait HasComponentId {
     fn id(&self) -> ComponentId;
+    fn id_raw(&self) -> u64;
 }
 
 impl<C: HasComponentType> HasComponentId for C {
     fn id(&self) -> ComponentId {
         HasComponentType::id(self)
     }
+    fn id_raw(&self) -> u64 {
+        HasComponentType::id_raw(self)
+    }
 }
 impl HasComponentId for ComponentId {
     fn id(&self) -> ComponentId {
         *self
     }
+
+    fn id_raw(&self) -> u64 {
+        self.0
+    }
+
 }
 
 pub struct QueryFilter(pub IdentitySet<ComponentId>);
