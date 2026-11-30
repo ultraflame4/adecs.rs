@@ -34,7 +34,7 @@ pub struct Archetype {
 }
 
 impl Archetype {
-    pub fn new(ctypes: &[ComponentType]) -> Self {
+    pub fn new(ctypes: &[impl HasComponentType]) -> Self {
 
         Self {
             id: ArchetypeId::from_components(ctypes),
@@ -80,11 +80,11 @@ pub struct ArchetypeStorageBackend {
     count: usize,
 }
 impl ArchetypeStorageBackend {
-    pub fn new(ctypes: &[ComponentType]) -> Self {
+    pub fn new(ctypes: &[impl HasComponentType]) -> Self {
         let components = {
             let mut map = HashMap::with_capacity(ctypes.len());
             for c in ctypes {
-                map.insert(c.id, BlockVec::new(c.size));
+                map.insert(c.id(), BlockVec::new(c.size()));
             }
             map
         };
