@@ -5,7 +5,7 @@ use std::{
 };
 
 use crate::{
-    component::{ComponentData, QueryFilter, ComponentId, ComponentInstance, HasComponentId}, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
+    blockvec::BlockVec, component::{ComponentData, ComponentId, ComponentInstance, HasComponentId, QueryFilter}, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -76,8 +76,8 @@ impl<'a> ComponentBundle<'a> {
 
 
 pub struct ArchetypeStorageBackend {
-    // Should migrate to Vec<Blocks> instead so that we have continous array for each component storage.
-    components: HashMap<ComponentId, Vec<Vec<u8>>>,
+
+    components: HashMap<ComponentId, Vec<BlockVec>>,
     count: usize,
 }
 impl ArchetypeStorageBackend {

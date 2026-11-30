@@ -1,3 +1,5 @@
+use std::ops::{Index, IndexMut};
+
 use crate::storage;
 
 /// Vector of data blocks.
@@ -36,7 +38,7 @@ impl BlockVec {
 }
 
 /// User-facing functions
-impl BlockVec{
+impl BlockVec {
     pub fn swap_remove(&mut self, index: usize) -> Vec<u8> {
         let (start, end) = self.bounds_at(index);
         let last_block = self._last_block_start();
@@ -97,6 +99,22 @@ impl storage::Backend for BlockVec {
 
     fn is_empty(&self) -> bool {
         BlockVec::is_empty(&self)
+    }
+}
+
+impl IndexMut<usize> for BlockVec {
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        let (start, end) = self.bounds_at(index);
+        &mut self.data[start..end]
+    }
+}
+
+impl Index<usize> for BlockVec {
+    type Output = [u8];
+
+    fn index(&self, index: usize) -> &Self::Output {
+        let (start, end) = self.bounds_at(index);
+        &self.data[start..end]
     }
 }
 
