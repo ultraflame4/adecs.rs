@@ -21,11 +21,6 @@ impl BlockVec {
         Self { data, block_size }
     }
 
-    /// Number of blocks in this instance
-    fn len(&self) -> usize {
-        self.data.len() / self.block_size
-    }
-
     /// Returns the start byte index of the last block
     pub fn _last_block_start(&self) -> usize {
         self.data.len() - self.block_size
@@ -81,5 +76,79 @@ impl storage::Backend for BlockVec {
 
     fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::storage::Backend;
+
+    #[test]
+    fn push_and_len() {
+        let mut bv = BlockVec::new(4);
+        assert_eq!(bv.len(), 0);
+        assert!(bv.is_empty());
+
+        bv.push(&[1u8, 2, 3, 4]);
+        assert_eq!(bv.len(), 1);
+        assert!(!bv.is_empty());
+
+        bv.push(&[5u8, 6, 7, 8]);
+        assert_eq!(bv.len(), 2);
+    }
+
+    #[test]
+    #[should_panic(expected = "Input block size")]
+    fn push_wrong_size_panics() {
+        let mut bv = BlockVec::new(4);
+        bv.push(&[1u8, 2, 3]);
+    }
+
+    #[test]
+    fn swap_remove_last() {
+        let mut bv = BlockVec::new(4);
+        bv.push(&[1u8, 2, 3, 4]);
+        bv.push(&[5u8, 6, 7, 8]);
+
+        let removed = bv.swap_remove(1);
+        assert_eq!(removed, vec![5, 6, 7, 8]);
+        assert_eq!(bv.len(), 1);
+        assert_eq!(&bv.data, &[1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn swap_remove_swaps_last() {
+        let mut bv = BlockVec::new(4);
+        bv.push(&[1u8, 2, 3, 4]);
+        bv.push(&[5u8, 6, 7, 8]);
+        bv.push(&[9u8, 10, 11, 12]);
+
+        let removed = bv.swap_remove(0);
+        assert_eq!(removed, vec![1, 2, 3, 4]);
+        assert_eq!(bv.len(), 2);
+        // Last block [9,10,11,12] swapped into index 0
+        assert_eq!(&bv.data, &[9, 10, 11, 12, 5, 6, 7, 8]);
+    }
+
+    #[test]
+    #[should_panic(expected = "index out of bounds")]
+    fn swap_remove_out_of_bounds() {
+        let mut bv = BlockVec::new(4);
+        bv.push(&[1u8, 2, 3, 4]);
+        bv.swap_remove(1);
+    }
+
+    #[test]
+    fn is_empty_after_removes() {
+        let mut bv = BlockVec::new(4);
+        assert!(bv.is_empty());
+
+        bv.push(&[1u8, 2, 3, 4]);
+        assert!(!bv.is_empty());
+
+        bv.swap_remove(0);
+        assert!(bv.is_empty());
+        assert_eq!(bv.len(), 0);
     }
 }
