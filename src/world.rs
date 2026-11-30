@@ -30,6 +30,7 @@ impl World {
         SpawnEntity {
             components: vec![],
             world: self,
+            _spawned: None
         }
     }
 }
@@ -42,8 +43,8 @@ pub struct EntityData {
 /// Entity Builder. Executes on `finish()` or `Drop`
 pub struct SpawnEntity<'a> {
     pub world: &'a mut World,
-
     pub components: Vec<ComponentInstance>,
+    _spawned: Option<Entity>
 }
 impl<'a> SpawnEntity<'a> {
     pub fn try_attach(&mut self, component: ComponentInstance) -> Result<&mut Self, WorldError> {
@@ -67,7 +68,10 @@ impl<'a> SpawnEntity<'a> {
         ArchetypeId::from_components(&self.components)
     }
 
-    pub fn finish(&mut self) -> Entity {
+     fn _finish(&mut self) -> Entity {
+         if let Some(spawned) = self._spawned {
+             return spawned;
+         }
         let archetype_id = self.archetype_id();
         let archetype = self
             .world
@@ -80,12 +84,18 @@ impl<'a> SpawnEntity<'a> {
             archetype: archetype_id,
             sparse,
         });
-        Entity(entity)
+        let spawned = Entity(entity);
+        self._spawned = Some(spawned);
+        spawned
+    }
+    /// Finish and spawn the entity. If entity has already been spawned, this does nothing.
+    pub fn finish(&mut self) -> Entity{
+        self._finish()
     }
 }
 
 impl<'a> Drop for SpawnEntity<'a> {
     fn drop(&mut self) {
-        self.finish();
+        self._finish();
     }
 }
