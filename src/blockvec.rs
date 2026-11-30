@@ -32,13 +32,11 @@ impl BlockVec {
     }
 
     /// Returns the start and end byte indices for the block at `index`
-    pub fn bounds_at(&self, index: usize) -> (usize, usize){
+    pub fn bounds_at(&self, index: usize) -> (usize, usize) {
         let start = index * self.block_size;
         let end = (index + 1) * self.block_size;
-        (start,end)
+        (start, end)
     }
-
-
 }
 
 impl storage::Backend for BlockVec {
@@ -66,8 +64,15 @@ impl storage::Backend for BlockVec {
         removed
     }
 
+    /// Push a new block into the array. Panics if block is not of the correct size.
     fn push(&mut self, value: Self::AddData<'_>) {
-        todo!()
+        assert!(
+            value.len() == self.block_size,
+            "Input block size is {}, Expected size {}",
+            value.len(),
+            self.block_size
+        );
+        self.data.extend_from_slice(value);
     }
 
     fn len(&self) -> usize {
@@ -75,6 +80,6 @@ impl storage::Backend for BlockVec {
     }
 
     fn is_empty(&self) -> bool {
-        todo!()
+        self.len() == 0
     }
 }
