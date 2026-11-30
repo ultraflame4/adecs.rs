@@ -89,7 +89,7 @@ impl storage::Backend for Blocks{
 
         let src_start = (self.len() - 1) * self.block_size;
 
-
+        assert!(index < self.len(), "index out of bounds. index: {index} len: {}", self.len());
         if index != self.len() - 1{
             let (left,right) = self.data.split_at_mut(src_start);
             // Write swap
