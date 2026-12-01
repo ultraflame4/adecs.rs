@@ -86,7 +86,15 @@ impl<'a> SpawnEntity<'a> {
         self.try_attach(component)
             .expect("Failed to attach component")
     }
+
+    /// Attaches the static component.
+    ///
+    /// If not registered to the world, Static components are auto added/registered.
     pub fn attach_static<T: StaticComponent>(&mut self, component: T) -> &mut Self {
+        if !self.world.component_types.contains_key(&T::id()){
+            self.world.static_component::<T>();
+        }
+
         self.try_attach(ComponentInstance {
             ty: T::ctype(),
             data: component.as_bytes().into(),
