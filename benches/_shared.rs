@@ -1,6 +1,6 @@
 use ecs_aecs::static_components::StaticComponent;
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
-const ENTITIES_COUNT: [i32; 10] = [
+pub const ENTITIES_COUNT: [i32; 10] = [
     10_000,
     20_000,
     40_000,
@@ -14,8 +14,8 @@ const ENTITIES_COUNT: [i32; 10] = [
 ];
 
 #[derive(Debug, FromBytes, IntoBytes, Immutable, KnownLayout)]
-struct Position(f32, f32, f32);
+pub struct Position(f32, f32, f32);
 impl StaticComponent for Position {}
 #[derive(Debug, FromBytes, IntoBytes, Immutable, KnownLayout, Clone, Copy)]
-struct Velocity(f32, f32, f32);
+pub struct Velocity(f32, f32, f32);
 impl StaticComponent for Velocity {}
