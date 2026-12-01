@@ -45,10 +45,8 @@ fn bench_query(c: &mut Criterion) {
                 let mut query = world._query(&filter);
                 while let Some(mut result) = query.next() {
                     let vel = *result.get_s::<Velocity>();
-                    let pos = result.get_s::<Position>();
-                    pos.0 += vel.0;
-                    pos.1 += vel.1;
-                    pos.2 += vel.2;
+                    let mut pos = result.get_s::<Position>();
+                    pos += vel
                 }
             });
         });
