@@ -63,7 +63,9 @@ fn bench_query(c: &mut Criterion) {
         group.bench_function(BenchmarkId::new("pos+vel", entity_count), |b| {
             b.iter(|| {
                 let filter = QueryFilter::from_slice(&[Position::ctype(), Velocity::ctype()]);
-                while let Some(mut result) = world._query(&filter).next() {
+                let mut query = world._query(&filter);
+                println!("Query Found {} entities", query.total());
+                while let Some(mut result) = query.next() {
                     let vel = *result.get_s::<Velocity>();
                     let pos = result.get_s::<Position>();
                     pos.0 += vel.0;
