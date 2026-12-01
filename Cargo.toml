@@ -20,7 +20,3 @@ zerocopy-derive = "0.8.66"
 [[bench]]
 name = "compare_query"
 harness = false
-
-[[bench]]
-name = "query"
-harness = false
