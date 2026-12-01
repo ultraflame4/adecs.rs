@@ -155,7 +155,7 @@ fn bench_query<const ENTITIES_PER_ARCHETYPE: usize>(group: &mut BenchmarkGroup<'
 
 criterion_group! {
     name = query_sizes;
-    config = Criterion::default().measurement_time(Duration::from_secs(10));
+    config = Criterion::default().measurement_time(Duration::from_secs(20));
     targets = bench_query_sizes
 }
 criterion_main!(query_sizes);
