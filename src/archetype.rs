@@ -5,7 +5,7 @@ use std::{
 };
 
 use crate::{
-    blockvec::BlockVec, component::{ComponentData, ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter}, identity_hash::IdentitySet, storage::{self, DenseStorage, SparseIndex},
+    blockvec::BlockVec, component::{ComponentData, ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter}, identity_hash::{IdentityMap, IdentitySet}, storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -62,7 +62,7 @@ impl Archetype {
     }
 }
 
-pub struct ComponentBundle<'a>(HashMap<ComponentId, &'a mut [u8]>);
+pub struct ComponentBundle<'a>(IdentityMap<ComponentId, &'a mut [u8]>);
 
 impl<'a> ComponentBundle<'a> {
     /// Get the component data (bytes for the component id from this bundle.
@@ -100,7 +100,7 @@ impl ArchetypeStorageBackend {
         index: usize,
         filter: &IdentitySet<ComponentId>,
     ) -> ComponentBundle<'_> {
-        let mut map = HashMap::new();
+        let mut map = IdentityMap::default();
         for (k, v) in &mut self.components {
             if filter.contains(&k) {
                 map.insert(*k, &mut v[index]);
