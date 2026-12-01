@@ -8,6 +8,7 @@ perf = []
 
 [dev-dependencies]
 criterion = { version = "0.8", features = ["html_reports"] }
+hecs = "0.11.2"
 rand = "0.10.4"
 
 [dependencies]
@@ -17,7 +18,7 @@ zerocopy = { version = "0.8.66", features = ["derive"] }
 zerocopy-derive = "0.8.66"
 
 [[bench]]
-name = "bench"
+name = "compare_query"
 harness = false
 
 [[bench]]
