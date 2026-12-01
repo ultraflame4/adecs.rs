@@ -30,7 +30,7 @@ impl ArchetypeId {
 /// Storage that stores multiple components together as an archetype
 pub struct Archetype {
     id: ArchetypeId,
-    ctypes: IdentitySet<ComponentId>,
+    pub(crate) ctypes: IdentitySet<ComponentId>,
     pub(crate) storage: DenseStorage<ArchetypeStorageBackend>,
 }
 

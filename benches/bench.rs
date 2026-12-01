@@ -51,6 +51,8 @@ fn bench_query(c: &mut Criterion) {
 
         // Build world
         let mut world = World::default();
+        world.static_component::<Position>();
+        world.static_component::<Velocity>();
         for _ in 0..entity_count {
             world
                 .build_entity()
@@ -58,7 +60,6 @@ fn bench_query(c: &mut Criterion) {
                 .attach_static(Velocity(rand::random(), rand::random(), rand::random()))
                 .finish();
         }
-
         // Run Query test
         group.bench_function(BenchmarkId::new("pos+vel", entity_count), |b| {
             b.iter(|| {
