@@ -7,3 +7,4 @@ mod storage;
 mod query;
 mod blockvec;
 mod identity_hash;
+mod static_components;

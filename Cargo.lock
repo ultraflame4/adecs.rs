@@ -197,6 +197,7 @@ dependencies = [
  "anyhow",
  "criterion",
  "thiserror",
+ "zerocopy",
 ]
 
 [[package]]

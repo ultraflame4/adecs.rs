@@ -12,6 +12,7 @@ criterion = { version = "0.8", features = ["html_reports"] }
 [dependencies]
 anyhow = "1.0.105"
 thiserror = "2.0.21"
+zerocopy = { version = "0.8.66", features = ["derive"] }
 
 [[bench]]
 name = "bench"
