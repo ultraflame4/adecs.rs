@@ -1,11 +1,7 @@
 use std::{collections::HashMap, hash::BuildHasher};
 
 use crate::{
-    archetype::{Archetype, ArchetypeId},
-    component::{ComponentId, ComponentInstance, ComponentType},
-    entity::Entity,
-    errors::WorldError,
-    storage::{DenseStorage, SparseIndex},
+    archetype::{Archetype, ArchetypeId}, component::{ComponentId, ComponentInstance, ComponentType}, entity::Entity, errors::WorldError, static_components::StaticComponent, storage::{DenseStorage, SparseIndex},
 };
 
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
@@ -22,6 +18,13 @@ impl World {
     /// Create a new component type
     pub fn component_type(&mut self, type_id: &str, size: usize) -> ComponentType {
         let ctype = ComponentType { id: ComponentId::from_str(type_id), size };
+        self.component_types.insert(ctype.id, ctype);
+        ctype
+    }
+
+    /// Adds the static component
+    pub fn static_component<T: StaticComponent>(&mut self) -> ComponentType {
+        let ctype = ComponentType { id: T::id(), size: T::size() };
         self.component_types.insert(ctype.id, ctype);
         ctype
     }

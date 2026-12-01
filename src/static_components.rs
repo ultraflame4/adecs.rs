@@ -18,6 +18,9 @@ pub trait StaticComponent: Any + FromBytes + IntoBytes + KnownLayout + Immutable
     fn id() -> crate::component::ComponentId {
         ComponentId::from_type(&TypeId::of::<Self>())
     }
+    fn size() -> usize where Self: Sized{
+        size_of::<Self>()
+    }
 }
 impl<T: StaticComponent> HasComponentType for T{
     fn id(&self) -> crate::component::ComponentId {
@@ -25,7 +28,7 @@ impl<T: StaticComponent> HasComponentType for T{
     }
 
     fn size(&self) -> usize {
-        size_of::<T>()
+        T::size()
     }
 }
 
