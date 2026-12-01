@@ -96,6 +96,7 @@ use crate::{
 
         let ctype_a = world.component_type("component.a", 0);
         let ctype_b = world.component_type("component.b", 0);
+        world.static_component::<TestComponent>();
 
         // Spawn entity
         {
@@ -110,13 +111,13 @@ use crate::{
         let filter = QueryFilter::from_slice(&[ctype_a, ctype_b]);
         let mut query = world._query(&filter);
         while let Some(next) = query.next() {
-            print!("iter!")
+            println!("iter!")
         }
         let filter = QueryFilter::from_slice(&[TestComponent::ctype()]);
         let mut query = world._query(&filter);
         while let Some(mut next) = query.next() {
             let c = next.get_s::<TestComponent>();
-            print!("iter! {}", c.0);
+            println!("iter! {}", c.0);
         }
     }
 }
