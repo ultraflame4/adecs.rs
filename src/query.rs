@@ -78,10 +78,17 @@ impl World {
 
 #[cfg(test)]
 mod tests {
-    use crate::{
-        component::{ComponentId, ComponentInstance, ComponentType, QueryFilter},
-        world::World,
+    use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
+
+use crate::{
+        component::{ComponentId, ComponentInstance, ComponentType, QueryFilter}, static_components::StaticComponent, world::World,
     };
+
+
+    #[derive(FromBytes,IntoBytes,KnownLayout, Immutable)]
+    #[repr(C)]
+    struct TestComponent(usize);
+    impl StaticComponent for TestComponent{}
 
     #[test]
     fn basic_query_iter() {
@@ -94,10 +101,9 @@ mod tests {
         {
             world
                 .build_entity()
-                .try_attach(ctype_a.new_instance(vec![]))
-                .unwrap()
-                .try_attach(ctype_b.new_instance(vec![]))
-                .unwrap()
+                .attach(ctype_a.new_instance(vec![]))
+                .attach(ctype_b.new_instance(vec![]))
+                .attach_static(TestComponent(10))
                 .finish();
         }
 
@@ -105,6 +111,12 @@ mod tests {
         let mut query = world._query(&filter);
         while let Some(next) = query.next() {
             print!("iter!")
+        }
+        let filter = QueryFilter::from_slice(&[TestComponent::ctype()]);
+        let mut query = world._query(&filter);
+        while let Some(mut next) = query.next() {
+            let c = next.get_s::<TestComponent>();
+            print!("iter! {}", c.0);
         }
     }
 }

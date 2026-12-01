@@ -11,7 +11,7 @@ use std::any::{Any, TypeId};
 
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
-use crate::{archetype::ComponentBundle, component::{ComponentId, HasComponentType}};
+use crate::{archetype::ComponentBundle, component::{ComponentId, ComponentType, HasComponentType}};
 
 
 pub trait StaticComponent: Any + FromBytes + IntoBytes + KnownLayout + Immutable{
@@ -20,6 +20,9 @@ pub trait StaticComponent: Any + FromBytes + IntoBytes + KnownLayout + Immutable
     }
     fn size() -> usize where Self: Sized{
         size_of::<Self>()
+    }
+    fn ctype() -> ComponentType where Self: Sized{
+        ComponentType { id: Self::id(), size: Self::size() }
     }
 }
 impl<T: StaticComponent> HasComponentType for T{

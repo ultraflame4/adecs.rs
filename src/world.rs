@@ -1,7 +1,12 @@
 use std::{collections::HashMap, hash::BuildHasher};
 
 use crate::{
-    archetype::{Archetype, ArchetypeId}, component::{ComponentId, ComponentInstance, ComponentType}, entity::Entity, errors::WorldError, static_components::StaticComponent, storage::{DenseStorage, SparseIndex},
+    archetype::{Archetype, ArchetypeId},
+    component::{ComponentId, ComponentInstance, ComponentType},
+    entity::Entity,
+    errors::WorldError,
+    static_components::StaticComponent,
+    storage::{DenseStorage, SparseIndex},
 };
 
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
@@ -17,15 +22,21 @@ pub struct World {
 impl World {
     /// Create a new component type
     pub fn component_type(&mut self, type_id: &str, size: usize) -> ComponentType {
-        let ctype = ComponentType { id: ComponentId::from_str(type_id), size };
+        let ctype = ComponentType {
+            id: ComponentId::from_str(type_id),
+            size,
+        };
         self.component_types.insert(ctype.id, ctype);
         ctype
     }
 
-    /// Adds the static component
+    /// Registers a static component.
+    ///
+    /// The returned ComponentType can be ignored. StaticComponent types are guaranteed
+    /// to generate the same ComponentType everytime.
     pub fn static_component<T: StaticComponent>(&mut self) -> ComponentType {
-        let ctype = ComponentType { id: T::id(), size: T::size() };
-        self.component_types.insert(ctype.id, ctype);
+        let ctype = T::ctype();
+        self.component_types.insert(ctype.id, T::ctype());
         ctype
     }
 
@@ -33,7 +44,7 @@ impl World {
         SpawnEntity {
             components: vec![],
             world: self,
-            _spawned: None
+            _spawned: None,
         }
     }
 
@@ -55,7 +66,7 @@ pub struct EntityData {
 pub struct SpawnEntity<'a> {
     pub world: &'a mut World,
     pub components: Vec<ComponentInstance>,
-    _spawned: Option<Entity>
+    _spawned: Option<Entity>,
 }
 impl<'a> SpawnEntity<'a> {
     pub fn try_attach(&mut self, component: ComponentInstance) -> Result<&mut Self, WorldError> {
@@ -71,18 +82,26 @@ impl<'a> SpawnEntity<'a> {
         Ok(self)
     }
 
-    pub fn attach(&mut self, component: ComponentInstance) -> &mut Self{
-        self.try_attach(component).expect("Failed to attach component")
+    pub fn attach(&mut self, component: ComponentInstance) -> &mut Self {
+        self.try_attach(component)
+            .expect("Failed to attach component")
+    }
+    pub fn attach_static<T: StaticComponent>(&mut self, component: T) -> &mut Self {
+        self.try_attach(ComponentInstance {
+            ty: T::ctype(),
+            data: component.as_bytes().into(),
+        })
+        .expect("Failed to attach component")
     }
 
     pub fn archetype_id(&self) -> ArchetypeId {
         ArchetypeId::from_components(&self.components)
     }
 
-     fn _finish(&mut self) -> Entity {
-         if let Some(spawned) = self._spawned {
-             return spawned;
-         }
+    fn _finish(&mut self) -> Entity {
+        if let Some(spawned) = self._spawned {
+            return spawned;
+        }
         let archetype_id = self.archetype_id();
         let archetype = self
             .world
@@ -100,7 +119,7 @@ impl<'a> SpawnEntity<'a> {
         spawned
     }
     /// Finish and spawn the entity. If entity has already been spawned, this does nothing.
-    pub fn finish(&mut self) -> Entity{
+    pub fn finish(&mut self) -> Entity {
         self._finish()
     }
 }
