@@ -16,3 +16,7 @@ thiserror = "2.0.21"
 [[bench]]
 name = "bench"
 harness = false
+
+[[bench]]
+name = "query"
+harness = false
