@@ -12,7 +12,7 @@ use crate::{
 
 pub struct QueryMut<'a> {
     filter: &'a QueryFilter,
-    archetypes: Vec<&'a mut Archetype>,
+    pub archetypes: Vec<&'a mut Archetype>,
     archetype: Option<&'a mut Archetype>,
     offset: usize,
     _next: usize,
