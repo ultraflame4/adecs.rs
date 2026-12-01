@@ -53,6 +53,7 @@ pub type ComponentData = Vec<u8>;
 #[derive(Debug)]
 pub struct ComponentInstance {
     pub ty: ComponentType,
+    // TODO change to Box<[u8]> in the future
     pub data: ComponentData,
 }
 impl ComponentInstance {
