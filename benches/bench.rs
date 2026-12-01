@@ -37,7 +37,18 @@ fn make_component_types(world: &mut World, count: usize, size: usize) -> Vec<Com
 fn bench_query(c: &mut Criterion) {
     let mut group = c.benchmark_group("simple_query");
 
-    let entities_count = [10000, 50000, 100000];
+    let entities_count = [
+        10_000,
+        20_000,
+        40_000,
+        50_000,
+        100_000,
+        200_000,
+        400_000,
+        800_000,
+        1000_000,
+        1100_000,
+    ];
 
     #[derive(Debug, FromBytes, IntoBytes, Immutable, KnownLayout)]
     struct Position(f32, f32, f32);
