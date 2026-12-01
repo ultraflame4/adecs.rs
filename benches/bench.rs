@@ -51,8 +51,6 @@ fn bench_query(c: &mut Criterion) {
 
         // Build world
         let mut world = World::default();
-        world.static_component::<Position>();
-        world.static_component::<Velocity>();
         for _ in 0..entity_count {
             world
                 .build_entity()
@@ -65,7 +63,6 @@ fn bench_query(c: &mut Criterion) {
             b.iter(|| {
                 let filter = QueryFilter::from_slice(&[Position::ctype(), Velocity::ctype()]);
                 let mut query = world._query(&filter);
-                println!("Query Found {} entities from {} archetypes", query.total(), query.archetypes.len());
                 while let Some(mut result) = query.next() {
                     let vel = *result.get_s::<Velocity>();
                     let pos = result.get_s::<Position>();

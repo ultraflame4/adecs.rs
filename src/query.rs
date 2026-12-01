@@ -16,12 +16,13 @@ pub struct QueryMut<'a> {
     archetype: Option<&'a mut Archetype>,
     offset: usize,
     _next: usize,
-    max: usize,
+    entities_count: usize,
 }
 
 impl<'a> QueryMut<'a> {
+    /// Total number of entities in the results.
     pub fn total(&self) -> usize {
-        self.max
+        self.entities_count
     }
     pub fn next(&mut self) -> Option<ComponentBundle<'_>> {
         let progress = self._next - self.offset;
@@ -57,10 +58,10 @@ impl<'a> QueryMut<'a> {
 impl World {
     pub fn _query<'a>(&'a mut self, filter: &'a QueryFilter) -> QueryMut<'a> {
         let mut archetypes = Vec::with_capacity(self.archetypes.len());
-        let mut max = 0;
+        let mut entities_count = 0;
         for (_, archetype) in &mut self.archetypes {
             if archetype.contains(&filter) {
-                max += archetypes.len();
+                entities_count += archetype.storage.len();
                 archetypes.push(archetype);
             }
         }
@@ -69,7 +70,7 @@ impl World {
             _next: 0,
             offset: 0,
             filter,
-            max,
+            entities_count,
             archetype: archetypes.pop(),
             archetypes,
         }
