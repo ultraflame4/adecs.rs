@@ -124,6 +124,7 @@ impl ArchetypeStorageBackend {
     /// **Params**
     /// - index - Index of components
     /// - filter - ids of component ids to be returned.
+    #[track_caller]
     pub fn get_array<'a>(
         &'a mut self,
         index: usize,
@@ -131,6 +132,7 @@ impl ArchetypeStorageBackend {
     ) -> ComponentArrayBundle<'a> {
         unsafe { self._get_array(index, filter) }
     }
+    #[track_caller]
     unsafe fn _get_array<'a>(
         &'a mut self,
         index: usize,
