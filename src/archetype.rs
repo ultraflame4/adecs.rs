@@ -70,15 +70,21 @@ impl Archetype {
 }
 
 pub struct ComponentBundle<'a>(IdentityMap<ComponentId, &'a mut [u8]>);
-pub struct ComponentArrayBundle<'a>(pub Vec<&'a mut [u8]>);
-
 impl<'a> ComponentBundle<'a> {
-    /// Get the component data (bytes for the component id from this bundle.
+    /// Get the component data (bytes) for the component id from this bundle.
     pub fn data(&mut self, component: ComponentId) -> &mut [u8] {
         match self.0.get_mut(&component) {
             Some(x) => x,
             None => panic!("Component not found!"),
         }
+    }
+}
+
+pub struct ComponentArrayBundle<'a>(pub Vec<&'a mut [u8]>);
+impl<'a> ComponentArrayBundle<'a> {
+    /// Get the component data (bytes) for the component at this index in the bundle..
+    pub fn data(&mut self, index: usize) -> &mut [u8] {
+        self.0[index]
     }
 }
 

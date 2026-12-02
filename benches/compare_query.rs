@@ -39,7 +39,18 @@ fn bench_query(c: &mut Criterion) {
                 .finish();
         }
         // Run Query test
-        group.bench_function(BenchmarkId::new("pos+vel", entity_count), |b| {
+        group.bench_function(BenchmarkId::new("pos+vel (next_array)", entity_count), |b| {
+            b.iter(|| {
+                let filter = QueryFilter::from_slice(&[Position::ctype(), Velocity::ctype()]);
+                let mut query = world._query(&filter);
+                while let Some(mut result) = query.next_array() {
+                    let vel = *result.parse::<Velocity>(0);
+                    let mut pos = result.parse::<Position>(1);
+                    pos += vel
+                }
+            });
+        });
+        group.bench_function(BenchmarkId::new("pos+vel (next_bundle)", entity_count), |b| {
             b.iter(|| {
                 let filter = QueryFilter::from_slice(&[Position::ctype(), Velocity::ctype()]);
                 let mut query = world._query(&filter);

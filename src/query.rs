@@ -59,6 +59,7 @@ impl<'a> QueryMut<'a> {
     /// Order is retained from the QueryFilter.
     ///
     /// This should theoritically faster for accessing / modifying the components
+    /// due to lesser overhead.
     pub fn next_array(&mut self) -> Option<ComponentArrayBundle<'_>> {
         let Some((archetype, index, filter)) = self._next() else {
             return None;

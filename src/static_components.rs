@@ -11,7 +11,7 @@ use std::any::{Any, TypeId};
 
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
-use crate::{archetype::ComponentBundle, component::{ComponentId, ComponentType, HasComponentType}};
+use crate::{archetype::{ComponentArrayBundle, ComponentBundle}, component::{ComponentId, ComponentType, HasComponentType}};
 
 
 pub trait StaticComponent: Any + FromBytes + IntoBytes + KnownLayout + Immutable{
@@ -41,5 +41,13 @@ impl<'a> ComponentBundle<'a>{
     pub fn get_s<T: StaticComponent>(&mut self) -> &mut T {
         let bytes = self.data(T::id());
         T::mut_from_bytes(bytes).expect("Failed to transmute static component from bytes!")
+    }
+}
+
+
+impl<'a> ComponentArrayBundle<'a> {
+    /// Parses as the static component for the component data at this index in the bundle.
+    pub fn parse<T: StaticComponent>(&mut self, index: usize) -> &mut T {
+        T::mut_from_bytes(self.0[index]).expect("Failed to transmute static component from bytes!")
     }
 }
