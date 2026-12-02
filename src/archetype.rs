@@ -5,7 +5,12 @@ use std::{
 };
 
 use crate::{
-    blockvec::BlockVec, component::{ComponentData, ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter}, identity_hash::{IdentityMap, IdentitySet}, storage::{self, DenseStorage, SparseIndex},
+    blockvec::BlockVec,
+    component::{
+        ComponentData, ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter,
+    },
+    identity_hash::{IdentityMap, IdentitySet},
+    storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -13,7 +18,10 @@ pub struct ArchetypeId(u64);
 impl ArchetypeId {
     pub fn from_components(components: &[impl HasComponentType]) -> Self {
         // Actual sum here doesnt matter, we are simply trying to increase randomness of hash here
-        let sum: u64 = components.iter().map(HasComponentType::id_raw).fold(0u64, u64::wrapping_add);
+        let sum: u64 = components
+            .iter()
+            .map(HasComponentType::id_raw)
+            .fold(0u64, u64::wrapping_add);
         let count: usize = components.len();
         let xor: u64 = components
             .iter()
@@ -36,7 +44,6 @@ pub struct Archetype {
 
 impl Archetype {
     pub fn new(ctypes: &[impl HasComponentType]) -> Self {
-
         Self {
             id: ArchetypeId::from_components(ctypes),
             storage: DenseStorage::new(ArchetypeStorageBackend::new(&ctypes)),
@@ -73,8 +80,6 @@ impl<'a> ComponentBundle<'a> {
         }
     }
 }
-
-
 
 pub struct ArchetypeStorageBackend {
     components: HashMap<ComponentId, BlockVec>,
@@ -121,12 +126,28 @@ impl ArchetypeStorageBackend {
     pub fn get_array(
         &mut self,
         index: usize,
-        filter: impl ExactSizeIterator<Item=ComponentId>,
+        filter: impl ExactSizeIterator<Item = ComponentId>,
     ) -> Vec<&mut [u8]> {
+        unsafe { self._get_array(index, filter) }
+    }
+    pub unsafe fn _get_array(
+        &mut self,
+        index: usize,
+        filter: impl ExactSizeIterator<Item = ComponentId>,
+    ) -> Vec<&mut [u8]> {
+        #[inline]
+        pub unsafe fn unsafe_cast_ref_to_mut<T: ?Sized>(v: &T) -> &mut T {
+            unsafe { &mut *(v as *const T as *mut T) }
+        }
+
         let mut bundle = Vec::with_capacity(filter.len());
-        for k in filter{
-            let v = self.components.get(&k).expect("ComponentId not found in this archetype!");
-            bundle.push( &mut v[index]);
+        for k in filter {
+            let v = self
+                .components
+                .get(&k)
+                .expect("ComponentId not found in this archetype!");
+            let data = &v[index];
+            bundle.push(unsafe { unsafe_cast_ref_to_mut(data) });
         }
         bundle
     }
@@ -139,7 +160,10 @@ impl storage::Backend for ArchetypeStorageBackend {
         let mut removed = Vec::with_capacity(self.components.len());
         for (k, v) in &mut self.components {
             removed.push(ComponentInstance {
-                ty: ComponentType { id: *k, size: v.block_size },
+                ty: ComponentType {
+                    id: *k,
+                    size: v.block_size,
+                },
                 data: v.swap_remove(target),
             });
         }
@@ -150,7 +174,10 @@ impl storage::Backend for ArchetypeStorageBackend {
     fn push(&mut self, components: Self::AddData<'_>) {
         self.count += 1;
         for component in components {
-            let array = self.components.get_mut(&component.id()).expect("ComponentId not found in archetype!");
+            let array = self
+                .components
+                .get_mut(&component.id())
+                .expect("ComponentId not found in archetype!");
             array.push(&component.data);
         }
     }
