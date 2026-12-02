@@ -95,7 +95,7 @@ pub struct ArchetypeStorageBackend {
 impl ArchetypeStorageBackend {
     pub fn new(ctypes: &[impl HasComponentType]) -> Self {
         let components = {
-            let mut map = HashMap::with_capacity(ctypes.len());
+            let mut map = IdentityMap::with_capacity_and_hasher(ctypes.len(),  Default::default());
             for c in ctypes {
                 map.insert(c.id(), BlockVec::new(c.size()));
             }
