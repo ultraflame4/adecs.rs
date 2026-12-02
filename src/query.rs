@@ -24,7 +24,8 @@ impl<'a> QueryMut<'a> {
     pub fn total(&self) -> usize {
         self.entities_count
     }
-    pub fn next(&mut self) -> Option<ComponentBundle<'_>> {
+    #[inline]
+    fn _next(&mut self) -> Option<(&mut Archetype, usize, &'a QueryFilter)> {
         let progress = self._next - self.offset;
 
         let current_archetype = {
@@ -45,11 +46,14 @@ impl<'a> QueryMut<'a> {
         // Recalculate index to use.
         let index = self._next - self.offset;
         self._next += 1;
+        Some((current_archetype, index, self.filter))
+    }
+    pub fn next(&mut self) -> Option<ComponentBundle<'_>> {
+        let Some((archetype, index, filter)) = self._next() else {
+            return None;
+        };
 
-        let data = current_archetype
-            .storage
-            .dense
-            .get_bundle(index, &self.filter.0);
+        let data = archetype.storage.dense.get_bundle(index, &filter.0);
 
         Some(data)
     }
