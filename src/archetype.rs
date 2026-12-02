@@ -89,7 +89,7 @@ impl<'a> ComponentArrayBundle<'a> {
 }
 
 pub struct ArchetypeStorageBackend {
-    components: HashMap<ComponentId, BlockVec>,
+    components: IdentityMap<ComponentId, BlockVec>,
     count: usize,
 }
 impl ArchetypeStorageBackend {
