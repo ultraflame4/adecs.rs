@@ -123,11 +123,11 @@ impl ArchetypeStorageBackend {
     /// **Params**
     /// - index - Index of components
     /// - filter - ids of component ids to be returned.
-    pub fn get_array(
-        &mut self,
+    pub fn get_array<'a>(
+        &'a mut self,
         index: usize,
         filter: impl ExactSizeIterator<Item = ComponentId>,
-    ) -> Vec<&mut [u8]> {
+    ) -> Vec<&'a mut [u8]> {
         unsafe { self._get_array(index, filter) }
     }
     pub unsafe fn _get_array(
