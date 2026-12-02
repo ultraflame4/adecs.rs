@@ -4,7 +4,6 @@ use std::{
 };
 
 /// Indicate that the value is already hashed, can can be used as is for hashmaps.
-pub trait IdentityHash {}
 
 pub type IdentityMap<K, V> = HashMap<K, V, BuildHasherDefault<IdentityHasher>>;
 pub type IdentitySet<K> = HashSet<K, BuildHasherDefault<IdentityHasher>>;
