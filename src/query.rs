@@ -49,7 +49,7 @@ impl<'a> QueryMut<'a> {
         let data = current_archetype
             .storage
             .dense
-            .get_dense(index, &self.filter.0);
+            .get_bundle(index, &self.filter.0.iter());
 
         Some(data)
     }

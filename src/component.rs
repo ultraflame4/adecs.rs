@@ -1,6 +1,5 @@
 use std::{
-    any::TypeId,
-    hash::{DefaultHasher, Hash, Hasher},
+    any::TypeId, collections::{self, HashSet}, hash::{self, DefaultHasher, Hash, Hasher},
 };
 
 use crate::identity_hash::IdentitySet;

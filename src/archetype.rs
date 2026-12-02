@@ -95,7 +95,12 @@ impl ArchetypeStorageBackend {
         }
     }
 
-    pub fn get_dense(
+    /// Returns a bundle of components at index.
+    ///
+    /// **Params**
+    /// - index - Index of components
+    /// - filter - ids of component ids to be returned.
+    pub fn get_bundle(
         &mut self,
         index: usize,
         filter: &IdentitySet<ComponentId>,
@@ -107,6 +112,23 @@ impl ArchetypeStorageBackend {
             }
         }
         ComponentBundle(map)
+    }
+    /// Returns an array of components at index.
+    ///
+    /// **Params**
+    /// - index - Index of components
+    /// - filter - ids of component ids to be returned.
+    pub fn get_array(
+        &mut self,
+        index: usize,
+        filter: impl ExactSizeIterator<Item=ComponentId>,
+    ) -> Vec<&mut [u8]> {
+        let mut bundle = Vec::with_capacity(filter.len());
+        for k in filter{
+            let v = self.components.get(&k).expect("ComponentId not found in this archetype!");
+            bundle.push( &mut v[index]);
+        }
+        bundle
     }
 }
 
