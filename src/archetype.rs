@@ -130,12 +130,13 @@ impl ArchetypeStorageBackend {
     ) -> Vec<&'a mut [u8]> {
         unsafe { self._get_array(index, filter) }
     }
-    pub unsafe fn _get_array(
-        &mut self,
+    unsafe fn _get_array<'a>(
+        &'a mut self,
         index: usize,
         filter: impl ExactSizeIterator<Item = ComponentId>,
-    ) -> Vec<&mut [u8]> {
+    ) -> Vec<&'a mut [u8]> {
         #[inline]
+        #[allow(invalid_reference_casting)]
         pub unsafe fn unsafe_cast_ref_to_mut<T: ?Sized>(v: &T) -> &mut T {
             unsafe { &mut *(v as *const T as *mut T) }
         }
@@ -147,6 +148,7 @@ impl ArchetypeStorageBackend {
                 .get(&k)
                 .expect("ComponentId not found in this archetype!");
             let data = &v[index];
+            // This is relatively safe as we have added lifetimes to tie the &mut references to the &mut self borrow.
             bundle.push(unsafe { unsafe_cast_ref_to_mut(data) });
         }
         bundle
