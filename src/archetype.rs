@@ -58,7 +58,7 @@ impl Archetype {
         self.ctypes.contains(component_id)
     }
     pub fn contains(&self, components: &QueryFilter) -> bool {
-        self.ctypes.is_superset(&components.0)
+        self.ctypes.is_superset(&components.ctypes)
     }
 
     pub fn insert(&mut self, components: &[ComponentInstance]) -> SparseIndex {

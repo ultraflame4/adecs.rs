@@ -40,12 +40,12 @@ mod tests {
 
         let filter = QueryFilter::from_slice(&[ctype_a, ctype_b]);
         let mut query = world._query(&filter);
-        while let Some(next) = query.next() {
+        while let Some(next) = query.next_bundle() {
             println!("iter!")
         }
         let filter = QueryFilter::from_slice(&[TestComponent::ctype()]);
         let mut query = world._query(&filter);
-        while let Some(mut next) = query.next() {
+        while let Some(mut next) = query.next_bundle() {
             let c = next.get_s::<TestComponent>();
             println!("iter! {}", c.0);
         }

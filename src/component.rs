@@ -1,5 +1,7 @@
 use std::{
-    any::TypeId, collections::{self, HashSet}, hash::{self, DefaultHasher, Hash, Hasher},
+    any::TypeId,
+    collections::{self, HashSet},
+    hash::{self, DefaultHasher, Hash, Hasher},
 };
 
 use crate::identity_hash::IdentitySet;
@@ -39,10 +41,7 @@ impl ComponentType {
     }
 
     pub fn new_instance(&self, data: Vec<u8>) -> ComponentInstance {
-        ComponentInstance {
-            ty: *self,
-            data,
-        }
+        ComponentInstance { ty: *self, data }
     }
 }
 
@@ -57,10 +56,7 @@ pub struct ComponentInstance {
 }
 impl ComponentInstance {
     pub fn new(ty: ComponentType, data: Vec<u8>) -> ComponentInstance {
-        Self {
-            ty,
-            data,
-        }
+        Self { ty, data }
     }
 }
 
@@ -113,15 +109,15 @@ impl HasComponentId for ComponentId {
     }
 }
 
-pub struct QueryFilter(pub IdentitySet<ComponentId>);
+pub struct QueryFilter {
+    pub(crate) ctypes: IdentitySet<ComponentId>,
+    pub(crate) ctypes_array: Vec<ComponentId>,
+}
 impl QueryFilter {
     pub fn from_slice(components: &[impl HasComponentId]) -> Self {
-        Self(
-            components
-                .iter()
-                .map(HasComponentId::id)
-                .collect::<IdentitySet<_>>()
-                .into(),
-        )
+        Self {
+            ctypes: components.iter().map(HasComponentId::id).collect(),
+            ctypes_array: components.iter().map(HasComponentId::id).collect(),
+        }
     }
 }

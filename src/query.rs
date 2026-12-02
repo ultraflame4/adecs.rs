@@ -4,10 +4,7 @@ use std::{
 };
 
 use crate::{
-    archetype::{Archetype, ComponentBundle},
-    component::{ComponentData, ComponentId, QueryFilter},
-    identity_hash::IdentitySet,
-    world::World,
+    archetype::{Archetype, ComponentArrayBundle, ComponentBundle}, component::{ComponentData, ComponentId, QueryFilter}, identity_hash::IdentitySet, world::World,
 };
 
 pub struct QueryMut<'a> {
@@ -48,12 +45,26 @@ impl<'a> QueryMut<'a> {
         self._next += 1;
         Some((current_archetype, index, self.filter))
     }
-    pub fn next(&mut self) -> Option<ComponentBundle<'_>> {
+    /// Returns the next result's components as ComponentBundle
+    pub fn next_bundle(&mut self) -> Option<ComponentBundle<'_>> {
         let Some((archetype, index, filter)) = self._next() else {
             return None;
         };
 
-        let data = archetype.storage.dense.get_bundle(index, &filter.0);
+        let data = archetype.storage.dense.get_bundle(index, &filter.ctypes);
+
+        Some(data)
+    }
+    /// Returns the next result's components as an Array of bytes.
+    /// Order is retained from the QueryFilter.
+    ///
+    /// This should theoritically faster for accessing / modifying the components
+    pub fn next_array(&mut self) -> Option<ComponentArrayBundle<'_>> {
+        let Some((archetype, index, filter)) = self._next() else {
+            return None;
+        };
+
+        let data = archetype.storage.dense.get_array(index, filter.ctypes_array.iter().copied());
 
         Some(data)
     }
