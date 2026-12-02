@@ -14,6 +14,7 @@ pub struct QueryMut<'a> {
     offset: usize,
     _next: usize,
     entities_count: usize,
+    output: Option<ComponentArrayBundle<'a>>
 }
 
 impl<'a> QueryMut<'a> {
@@ -60,14 +61,17 @@ impl<'a> QueryMut<'a> {
     ///
     /// This should theoritically faster for accessing / modifying the components
     /// due to lesser overhead.
-    pub fn next_array(&mut self) -> Option<ComponentArrayBundle<'_>> {
+    pub fn next_array(&mut self) -> Option< ComponentArrayBundle<'_>> {
         let Some((archetype, index, filter)) = self._next() else {
             return None;
         };
 
-        let data = archetype.storage.dense.get_array(index, &filter.ctypes_array);
+        // Reuse this via thread local to reduce allocation
+        let mut output = ComponentArrayBundle(Vec::with_capacity(filter.ctypes_array.len()));
 
-        Some(data)
+         archetype.storage.dense.get_array(index, &filter.ctypes_array, &mut output);
+
+        Some(output)
     }
 }
 

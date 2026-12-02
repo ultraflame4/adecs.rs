@@ -95,7 +95,7 @@ pub struct ArchetypeStorageBackend {
 impl ArchetypeStorageBackend {
     pub fn new(ctypes: &[impl HasComponentType]) -> Self {
         let components = {
-            let mut map = IdentityMap::with_capacity_and_hasher(ctypes.len(),  Default::default());
+            let mut map = IdentityMap::with_capacity_and_hasher(ctypes.len(), Default::default());
             for c in ctypes {
                 map.insert(c.id(), BlockVec::new(c.size()));
             }
@@ -135,22 +135,24 @@ impl ArchetypeStorageBackend {
         &'a mut self,
         index: usize,
         filter: &[ComponentId],
-    ) -> ComponentArrayBundle<'a> {
-        unsafe { self._get_array(index, filter) }
+        output: &mut ComponentArrayBundle<'a>,
+    ) {
+        unsafe { self._get_array(index, filter, output) };
     }
     #[track_caller]
     unsafe fn _get_array<'a>(
         &'a mut self,
         index: usize,
         filter: &[ComponentId],
-    ) -> ComponentArrayBundle<'a> {
+        output: &mut ComponentArrayBundle<'a>,
+    ) {
         #[inline]
         #[allow(invalid_reference_casting)]
         pub unsafe fn unsafe_cast_ref_to_mut<T: ?Sized>(v: &T) -> &mut T {
             unsafe { &mut *(v as *const T as *mut T) }
         }
 
-        let mut bundle = Vec::with_capacity(filter.len());
+        let bundle = &mut output.0;
         for k in filter {
             let v = self
                 .components
@@ -160,7 +162,6 @@ impl ArchetypeStorageBackend {
             // This is relatively safe as we have added lifetimes to tie the &mut references to the &mut self borrow.
             bundle.push(unsafe { unsafe_cast_ref_to_mut(data) });
         }
-        ComponentArrayBundle(bundle)
     }
 }
 
