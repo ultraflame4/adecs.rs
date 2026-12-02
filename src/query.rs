@@ -65,7 +65,7 @@ impl<'a> QueryMut<'a> {
             return None;
         };
 
-        let data = archetype.storage.dense.get_array(index, filter.ctypes_array.iter().copied());
+        let data = archetype.storage.dense.get_array(index, &filter.ctypes_array);
 
         Some(data)
     }

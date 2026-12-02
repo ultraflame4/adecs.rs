@@ -47,6 +47,7 @@ impl<'a> ComponentBundle<'a>{
 
 impl<'a> ComponentArrayBundle<'a> {
     /// Parses as the static component for the component data at this index in the bundle.
+    #[inline]
     pub fn parse<T: StaticComponent>(&mut self, index: usize) -> &mut T {
         T::mut_from_bytes(self.0[index]).expect("Failed to transmute static component from bytes!")
     }

@@ -134,7 +134,7 @@ impl ArchetypeStorageBackend {
     pub fn get_array<'a>(
         &'a mut self,
         index: usize,
-        filter: impl ExactSizeIterator<Item = ComponentId>,
+        filter: &[ComponentId],
     ) -> ComponentArrayBundle<'a> {
         unsafe { self._get_array(index, filter) }
     }
@@ -142,7 +142,7 @@ impl ArchetypeStorageBackend {
     unsafe fn _get_array<'a>(
         &'a mut self,
         index: usize,
-        filter: impl ExactSizeIterator<Item = ComponentId>,
+        filter: &[ComponentId],
     ) -> ComponentArrayBundle<'a> {
         #[inline]
         #[allow(invalid_reference_casting)]
