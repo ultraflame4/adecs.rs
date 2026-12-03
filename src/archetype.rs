@@ -80,13 +80,6 @@ impl<'a> ComponentBundle<'a> {
     }
 }
 
-pub struct ComponentArrayBundle<'a>(pub Vec<&'a mut [u8]>);
-impl<'a> ComponentArrayBundle<'a> {
-    /// Get the component data (bytes) for the component at this index in the bundle..
-    pub fn data(&mut self, index: usize) -> &mut [u8] {
-        self.0[index]
-    }
-}
 
 pub struct ArchetypeStorageBackend {
     components: IdentityMap<ComponentId, BlockVec>,
@@ -135,7 +128,7 @@ impl ArchetypeStorageBackend {
         &'a mut self,
         index: usize,
         filter: &[ComponentId],
-        output: &mut ComponentArrayBundle<'a>,
+        output: &mut Vec<&'a mut [u8]>,
     ) {
         unsafe { self._get_array(index, filter, output) };
     }
@@ -144,15 +137,14 @@ impl ArchetypeStorageBackend {
         &'a mut self,
         index: usize,
         filter: &[ComponentId],
-        output: &mut ComponentArrayBundle<'a>,
+        output: &mut Vec<&'a mut [u8]>,
     ) {
         #[inline]
         #[allow(invalid_reference_casting)]
         pub unsafe fn unsafe_cast_ref_to_mut<T: ?Sized>(v: &T) -> &mut T {
             unsafe { &mut *(v as *const T as *mut T) }
         }
-
-        let bundle = &mut output.0;
+        output.clear();
         for k in filter {
             let v = self
                 .components
@@ -160,7 +152,7 @@ impl ArchetypeStorageBackend {
                 .expect("ComponentId not found in this archetype!");
             let data = &v[index];
             // This is relatively safe as we have added lifetimes to tie the &mut references to the &mut self borrow.
-            bundle.push(unsafe { unsafe_cast_ref_to_mut(data) });
+            output.push(unsafe { unsafe_cast_ref_to_mut(data) });
         }
     }
 }

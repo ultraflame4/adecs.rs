@@ -4,8 +4,17 @@ use std::{
 };
 
 use crate::{
-    archetype::{Archetype, ComponentArrayBundle, ComponentBundle}, component::{ComponentData, ComponentId, QueryFilter}, identity_hash::IdentitySet, world::World,
+    archetype::{Archetype,  ComponentBundle}, component::QueryFilter, world::World,
 };
+
+
+pub struct ComponentArrayBundle<'a>(pub Vec<&'a mut [u8]>);
+impl<'a> ComponentArrayBundle<'a> {
+    /// Get the component data (bytes) for the component at this index in the bundle..
+    pub fn data(&mut self, index: usize) -> &mut [u8] {
+        self.0[index]
+    }
+}
 
 pub struct QueryMut<'a> {
     filter: &'a QueryFilter,
@@ -69,7 +78,7 @@ impl<'a> QueryMut<'a> {
         // Reuse this via thread local to reduce allocation
         let mut output = ComponentArrayBundle(Vec::with_capacity(filter.ctypes_array.len()));
 
-         archetype.storage.dense.get_array(index, &filter.ctypes_array, &mut output);
+         archetype.storage.dense.get_array(index, &filter.ctypes_array, &mut output.0);
 
         Some(output)
     }
