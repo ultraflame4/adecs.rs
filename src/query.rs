@@ -8,7 +8,7 @@ use crate::{
 };
 
 
-pub struct ResultsArray<'a>(pub &'a mut Vec<&'a mut [u8]>);
+pub struct ResultsArray<'a>(pub Vec<&'a mut [u8]>);
 impl<'a> ResultsArray<'a> {
     /// Get the component data (bytes) for the component at this index in the bundle..
     pub fn data(&mut self, index: usize) -> &mut [u8] {
@@ -23,7 +23,6 @@ pub struct QueryMut<'a> {
     offset: usize,
     _next: usize,
     entities_count: usize,
-    output: Vec<&'a mut [u8]>
 }
 
 impl<'a> QueryMut<'a> {
@@ -71,20 +70,16 @@ impl<'a> QueryMut<'a> {
     /// This should theoritically faster for accessing / modifying the components
     /// due to lesser overhead.
     pub fn next_array(&mut self) -> Option<ResultsArray<'_>> {
-        let output = unsafe { unsafe_utils::cast_ref_to_mut(&self.output) };
-        let next_data = unsafe { unsafe_utils::cast_ref_to_mut(&self)._next() };
-
-        let Some((archetype, index, filter)) = next_data else {
+        let Some((archetype, index, filter)) = self._next() else {
             return None;
         };
+        let mut output = Vec::with_capacity(filter.ctypes_array.len());
         output.reserve_exact(filter.ctypes_array.len());
         output.clear();
         // Reuse this via thread local to reduce allocation
 
-        archetype.storage.dense.get_array(index, &filter.ctypes_array, output);
-        let results = ResultsArray(output);
-
-        Some(results)
+        archetype.storage.dense.get_array(index, &filter.ctypes_array, &mut output);
+        Some(ResultsArray(output))
     }
 }
 
