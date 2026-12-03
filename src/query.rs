@@ -13,6 +13,7 @@ use crate::{
 pub struct ResultsArray<'a>(pub &'a mut Vec<*mut [u8]>);
 impl<'a> ResultsArray<'a> {
     /// Get the component data (bytes) for the component at this index in the bundle..
+    #[inline(always)]
     pub fn data(&mut self, index: usize) -> &mut [u8] {
         unsafe { &mut *(self.0[index]) }
     }
