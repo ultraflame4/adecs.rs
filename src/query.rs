@@ -22,7 +22,7 @@ impl<'a> ResultsArray<'a> {
 pub struct QueryMut<'a> {
     filter: &'a QueryFilter,
     pub archetypes: Vec<&'a mut Archetype>,
-    archetype: Option<&'a mut Archetype>,
+    current_archetype: usize,
     offset: usize,
     _next: usize,
     entities_count: usize,
@@ -43,17 +43,14 @@ impl<'a> QueryMut<'a> {
     fn _step(&mut self) -> Option<usize> {
         let progress = self._next - self.offset;
 
-
-        let Some(current) = &mut self.archetype else {
-            return None;
-        };
+        let current = &mut self.archetypes[self.current_archetype];
         // Advance to next archetype
         if progress == current.storage.len() {
-            let Some(next) = self.archetypes.pop() else {
-                return None;
-            };
             self.offset += progress;
-            (*current) = next;
+            self.current_archetype += 1;
+            if self.current_archetype >= self.archetypes.len(){
+                return None;
+            }
         }
 
         // Recalculate index to use.
@@ -67,7 +64,7 @@ impl<'a> QueryMut<'a> {
             return None;
         };
 
-        let archetype = self.archetype.as_mut().unwrap();
+        let archetype = &mut self.archetypes[self.current_archetype];
         let data = archetype.storage.dense.get_bundle(index, &self.filter.ctypes);
 
         Some(data)
@@ -82,7 +79,7 @@ impl<'a> QueryMut<'a> {
         let Some(index) = self._step() else {
             return None;
         };
-        let archetype = self.archetype.as_mut().unwrap();
+        let archetype = &mut self.archetypes[self.current_archetype];
         unsafe {
             #[allow(invalid_reference_casting)]
             let output = &mut *(output_ref as *mut Vec<*mut [u8]>);
@@ -115,7 +112,7 @@ impl World {
             offset: 0,
             filter,
             entities_count,
-            archetype: archetypes.pop(),
+            current_archetype: 0,
             archetypes,
             output_array: vec![]
         }
