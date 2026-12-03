@@ -5,7 +5,9 @@ use std::{
 
 use crate::{
     archetype::{Archetype, ComponentBundle},
-    component::QueryFilter,
+    blockvec::BlockVec,
+    component::{ComponentId, QueryFilter},
+    identity_hash::IdentityMap,
     unsafe_utils,
     world::World,
 };
@@ -21,8 +23,10 @@ impl<'a> ResultsArray<'a> {
 
 pub struct QueryMut<'a> {
     filter: &'a QueryFilter,
+    components: Vec<Vec<*const BlockVec>>,
     pub archetypes: Vec<&'a mut Archetype>,
     archetype: Option<&'a mut Archetype>,
+    current_block: usize,
     offset: usize,
     _next: usize,
     entities_count: usize,
@@ -43,7 +47,6 @@ impl<'a> QueryMut<'a> {
     fn _step(&mut self) -> Option<usize> {
         let progress = self._next - self.offset;
 
-
         let Some(current) = &mut self.archetype else {
             return None;
         };
@@ -54,6 +57,7 @@ impl<'a> QueryMut<'a> {
             };
             self.offset += progress;
             (*current) = next;
+            self.current_block += 1;
         }
 
         // Recalculate index to use.
@@ -68,7 +72,10 @@ impl<'a> QueryMut<'a> {
         };
 
         let archetype = self.archetype.as_mut().unwrap();
-        let data = archetype.storage.dense.get_bundle(index, &self.filter.ctypes);
+        let data = archetype
+            .storage
+            .dense
+            .get_bundle(index, &self.filter.ctypes);
 
         Some(data)
     }
@@ -88,12 +95,18 @@ impl<'a> QueryMut<'a> {
             let output = &mut *(output_ref as *mut Vec<*mut [u8]>);
             output.reserve_exact(self.filter.ctypes_array.len());
             output.clear();
-            // Reuse this via thread local to reduce allocation
 
-            archetype
-                .storage
-                .dense
-                .get_array(index, &self.filter.ctypes_array, output);
+            for c in &self.components {
+                let block = &*c[self.current_block];
+                let data = &block[index];
+                let bytes = unsafe_utils::cast_ref_to_mut(data);
+                output.push(bytes);
+            }
+
+            // archetype
+            //     .storage
+            //     .dense
+            //     .get_array(index, &self.filter.ctypes_array, output);
         };
         Some(ResultsArray(&mut self.output_array))
     }
@@ -102,22 +115,39 @@ impl<'a> QueryMut<'a> {
 impl World {
     pub fn _query<'a>(&'a mut self, filter: &'a QueryFilter) -> QueryMut<'a> {
         let mut archetypes = Vec::with_capacity(self.archetypes.len());
+        let mut components_map = IdentityMap::default();
+        for k in &filter.ctypes_array {
+            components_map.insert(*k, vec![]);
+        }
+
         let mut entities_count = 0;
         for (_, archetype) in &mut self.archetypes {
             if archetype.contains(&filter) {
                 entities_count += archetype.storage.len();
+
+                for k in &filter.ctypes_array {
+                    let blocks = components_map.get_mut(k).unwrap();
+                    let dense = archetype.storage.dense.components.get_mut(&k).unwrap() as *const _;
+                    blocks.push(dense);
+                }
                 archetypes.push(archetype);
             }
         }
-
+        // Flatten components into normal array
+        let mut components = Vec::with_capacity(filter.ctypes_array.len());
+        for k in &filter.ctypes_array {
+            components.push(components_map.remove(k).unwrap());
+        }
         QueryMut {
             _next: 0,
             offset: 0,
             filter,
             entities_count,
             archetype: archetypes.pop(),
+            components,
             archetypes,
-            output_array: vec![]
+            current_block: 0,
+            output_array: vec![],
         }
     }
 }
