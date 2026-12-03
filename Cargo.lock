@@ -215,6 +215,7 @@ name = "ecs-aecs"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "bumpalo",
  "criterion",
  "hecs",
  "rand",

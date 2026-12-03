@@ -4,9 +4,11 @@ use std::{
 };
 
 use crate::{
-    archetype::{Archetype,  ComponentBundle}, component::QueryFilter, unsafe_utils, world::World,
+    archetype::{Archetype, ComponentBundle},
+    component::QueryFilter,
+    unsafe_utils,
+    world::World,
 };
-
 
 pub struct ResultsArray<'a>(pub Vec<&'a mut [u8]>);
 impl<'a> ResultsArray<'a> {
@@ -78,7 +80,10 @@ impl<'a> QueryMut<'a> {
         output.clear();
         // Reuse this via thread local to reduce allocation
 
-        archetype.storage.dense.get_array(index, &filter.ctypes_array, &mut output);
+        archetype
+            .storage
+            .dense
+            .get_array(index, &filter.ctypes_array, &mut output);
         Some(ResultsArray(output))
     }
 }
