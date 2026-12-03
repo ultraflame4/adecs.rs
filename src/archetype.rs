@@ -5,12 +5,9 @@ use std::{
 };
 
 use crate::{
-    blockvec::BlockVec,
-    component::{
+    blockvec::BlockVec, component::{
         ComponentData, ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter,
-    },
-    identity_hash::{IdentityMap, IdentitySet},
-    storage::{self, DenseStorage, SparseIndex},
+    }, identity_hash::{IdentityMap, IdentitySet}, storage::{self, DenseStorage, SparseIndex}, unsafe_utils,
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -139,11 +136,6 @@ impl ArchetypeStorageBackend {
         filter: &[ComponentId],
         output: &mut Vec<&'a mut [u8]>,
     ) {
-        #[inline]
-        #[allow(invalid_reference_casting)]
-        pub unsafe fn unsafe_cast_ref_to_mut<T: ?Sized>(v: &T) -> &mut T {
-            unsafe { &mut *(v as *const T as *mut T) }
-        }
         output.clear();
         for k in filter {
             let v = self
@@ -152,7 +144,7 @@ impl ArchetypeStorageBackend {
                 .expect("ComponentId not found in this archetype!");
             let data = &v[index];
             // This is relatively safe as we have added lifetimes to tie the &mut references to the &mut self borrow.
-            output.push(unsafe { unsafe_cast_ref_to_mut(data) });
+            output.push(unsafe { unsafe_utils::cast_ref_to_mut(data) });
         }
     }
 }

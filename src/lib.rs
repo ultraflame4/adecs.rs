@@ -7,6 +7,7 @@ mod identity_hash;
 mod query;
 pub mod static_components;
 mod storage;
+mod unsafe_utils;
 pub mod world;
 
 #[cfg(test)]
