@@ -11,7 +11,7 @@ use std::any::{Any, TypeId};
 
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
-use crate::{archetype::{ComponentArrayBundle, ComponentBundle}, component::{ComponentId, ComponentType, HasComponentType}};
+use crate::{archetype::ComponentBundle, component::{ComponentId, ComponentType, HasComponentType}, query::ResultsArray};
 
 
 pub trait StaticComponent: Any + FromBytes + IntoBytes + KnownLayout + Immutable{
@@ -45,7 +45,7 @@ impl<'a> ComponentBundle<'a>{
 }
 
 
-impl<'a> ComponentArrayBundle<'a> {
+impl<'a> ResultsArray<'a> {
     /// Parses as the static component for the component data at this index in the bundle.
     #[inline]
     pub fn parse<T: StaticComponent>(&mut self, index: usize) -> &mut T {
