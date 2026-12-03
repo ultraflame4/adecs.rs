@@ -45,7 +45,7 @@ impl<'a> ComponentBundle<'a>{
 }
 
 
-impl<'a,'v> ResultsArray<'a,'v> {
+impl<'a> ResultsArray<'a> {
     /// Parses as the static component for the component data at this index in the bundle.
     #[inline]
     pub fn parse<T: StaticComponent>(&mut self, index: usize) -> &mut T {

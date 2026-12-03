@@ -125,7 +125,7 @@ impl ArchetypeStorageBackend {
         &'a mut self,
         index: usize,
         filter: &[ComponentId],
-        output: &mut Vec<&'a mut [u8]>,
+        output: &mut Vec<* mut [u8]>,
     ) {
         unsafe { self._get_array(index, filter, output) };
     }
@@ -134,7 +134,7 @@ impl ArchetypeStorageBackend {
         &'a mut self,
         index: usize,
         filter: &[ComponentId],
-        output: &mut Vec<&'a mut [u8]>,
+        output: &mut Vec<* mut [u8]>,
     ) {
         output.clear();
         for k in filter {

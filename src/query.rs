@@ -10,11 +10,11 @@ use crate::{
     world::World,
 };
 
-pub struct ResultsArray<'a,'v>(pub &'v mut Vec<&'a mut [u8]>);
-impl<'a, 'b> ResultsArray<'a, 'b> {
+pub struct ResultsArray<'a>(pub &'a mut Vec<*mut [u8]>);
+impl<'a> ResultsArray<'a> {
     /// Get the component data (bytes) for the component at this index in the bundle..
     pub fn data(&mut self, index: usize) -> &mut [u8] {
-        self.0[index]
+        unsafe { &mut *(self.0[index]) }
     }
 }
 
@@ -25,6 +25,7 @@ pub struct QueryMut<'a> {
     offset: usize,
     _next: usize,
     entities_count: usize,
+    output_array: Vec<*mut [u8]>,
 }
 
 impl<'a> QueryMut<'a> {
@@ -66,27 +67,29 @@ impl<'a> QueryMut<'a> {
 
         Some(data)
     }
-    /// Writes the next result's components as an Array of bytes.
+    /// Return the next result's components as an Array of bytes.
     /// Order is retained from the QueryFilter.
     ///
     /// This should theoritically faster for accessing / modifying the components
     /// due to lesser overhead.
-    pub fn write_array<'v>(&'a self, output: &'v mut Vec<&'a mut [u8]>) -> Option<ResultsArray<'a, 'v>> {
-        unsafe { unsafe_utils::cast_ref_to_mut(self)._write_array(output) }
-    }
-    pub fn _write_array<'v>(&'a mut self, output: &'v mut Vec<&'a mut [u8]>) -> Option<ResultsArray<'a, 'v>> {
+    pub fn next_array(&mut self) -> Option<ResultsArray<'_>> {
+        let output_ref = &self.output_array as *const Vec<*mut [u8]>;
         let Some((archetype, index, filter)) = self._next() else {
             return None;
         };
-        output.reserve_exact(filter.ctypes_array.len());
-        output.clear();
-        // Reuse this via thread local to reduce allocation
+        unsafe {
+            #[allow(invalid_reference_casting)]
+            let output = &mut *(output_ref as *mut Vec<*mut [u8]>);
+            output.reserve_exact(filter.ctypes_array.len());
+            output.clear();
+            // Reuse this via thread local to reduce allocation
 
-        archetype
-            .storage
-            .dense
-            .get_array(index, &filter.ctypes_array, output);
-        Some(ResultsArray(output))
+            archetype
+                .storage
+                .dense
+                .get_array(index, &filter.ctypes_array, output);
+        };
+        Some(ResultsArray(&mut self.output_array))
     }
 }
 
@@ -108,6 +111,7 @@ impl World {
             entities_count,
             archetype: archetypes.pop(),
             archetypes,
+            output_array: vec![]
         }
     }
 }
