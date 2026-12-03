@@ -71,7 +71,6 @@ impl<'a> QueryMut<'a> {
     /// This should theoritically faster for accessing / modifying the components
     /// due to lesser overhead.
     pub fn next_array(&mut self) -> Option<ResultsArray<'_>> {
-        self.output.clear();
         let output = unsafe { unsafe_utils::cast_ref_to_mut(&self.output) };
         let next_data = unsafe { unsafe_utils::cast_ref_to_mut(&self)._next() };
 
@@ -79,7 +78,7 @@ impl<'a> QueryMut<'a> {
             return None;
         };
         output.reserve_exact(filter.ctypes_array.len());
-
+        output.clear();
         // Reuse this via thread local to reduce allocation
 
         archetype.storage.dense.get_array(index, &filter.ctypes_array, output);
