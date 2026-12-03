@@ -10,8 +10,8 @@ use crate::{
     world::World,
 };
 
-pub struct ResultsArray<'a>(pub Vec<&'a mut [u8]>);
-impl<'a> ResultsArray<'a> {
+pub struct ResultsArray<'a,'v>(pub &'v mut Vec<&'a mut [u8]>);
+impl<'a, 'b> ResultsArray<'a, 'b> {
     /// Get the component data (bytes) for the component at this index in the bundle..
     pub fn data(&mut self, index: usize) -> &mut [u8] {
         self.0[index]
@@ -66,16 +66,15 @@ impl<'a> QueryMut<'a> {
 
         Some(data)
     }
-    /// Returns the next result's components as an Array of bytes.
+    /// Writes the next result's components as an Array of bytes.
     /// Order is retained from the QueryFilter.
     ///
     /// This should theoritically faster for accessing / modifying the components
     /// due to lesser overhead.
-    pub fn next_array(&mut self) -> Option<ResultsArray<'_>> {
+    pub fn write_array<'v>(&'a mut self, output: &'v mut Vec<&'a mut [u8]>) -> Option<ResultsArray<'a, 'v>> {
         let Some((archetype, index, filter)) = self._next() else {
             return None;
         };
-        let mut output = Vec::with_capacity(filter.ctypes_array.len());
         output.reserve_exact(filter.ctypes_array.len());
         output.clear();
         // Reuse this via thread local to reduce allocation
@@ -83,7 +82,7 @@ impl<'a> QueryMut<'a> {
         archetype
             .storage
             .dense
-            .get_array(index, &filter.ctypes_array, &mut output);
+            .get_array(index, &filter.ctypes_array, output);
         Some(ResultsArray(output))
     }
 }
