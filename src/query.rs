@@ -34,37 +34,41 @@ impl<'a> QueryMut<'a> {
     pub fn total(&self) -> usize {
         self.entities_count
     }
+    /// Steps the iterator.
+    ///
+    /// Returns the index to use for the current archetype.
+    ///
+    /// Returns None when finished.
     #[inline]
-    fn _next(&mut self) -> Option<(&mut Archetype, usize, &'a QueryFilter)> {
+    fn _step(&mut self) -> Option<usize> {
         let progress = self._next - self.offset;
 
-        let current_archetype = {
-            let Some(current) = &mut self.archetype else {
+
+        let Some(current) = &mut self.archetype else {
+            return None;
+        };
+        // Advance to next archetype
+        if progress == current.storage.len() {
+            let Some(next) = self.archetypes.pop() else {
                 return None;
             };
-            // Advance to next archetype
-            if progress == current.storage.len() {
-                let Some(next) = self.archetypes.pop() else {
-                    return None;
-                };
-                self.offset += progress;
-                (*current) = next;
-            }
-            current
-        };
+            self.offset += progress;
+            (*current) = next;
+        }
 
         // Recalculate index to use.
         let index = self._next - self.offset;
         self._next += 1;
-        Some((current_archetype, index, self.filter))
+        Some(index)
     }
     /// Returns the next result's components as ComponentBundle
     pub fn next_bundle(&mut self) -> Option<ComponentBundle<'_>> {
-        let Some((archetype, index, filter)) = self._next() else {
+        let Some(index) = self._step() else {
             return None;
         };
 
-        let data = archetype.storage.dense.get_bundle(index, &filter.ctypes);
+        let archetype = self.archetype.as_mut().unwrap();
+        let data = archetype.storage.dense.get_bundle(index, &self.filter.ctypes);
 
         Some(data)
     }
@@ -75,20 +79,21 @@ impl<'a> QueryMut<'a> {
     /// due to lesser overhead.
     pub fn next_array(&mut self) -> Option<ResultsArray<'_>> {
         let output_ref = &self.output_array as *const Vec<*mut [u8]>;
-        let Some((archetype, index, filter)) = self._next() else {
+        let Some(index) = self._step() else {
             return None;
         };
+        let archetype = self.archetype.as_mut().unwrap();
         unsafe {
             #[allow(invalid_reference_casting)]
             let output = &mut *(output_ref as *mut Vec<*mut [u8]>);
-            output.reserve_exact(filter.ctypes_array.len());
+            output.reserve_exact(self.filter.ctypes_array.len());
             output.clear();
             // Reuse this via thread local to reduce allocation
 
             archetype
                 .storage
                 .dense
-                .get_array(index, &filter.ctypes_array, output);
+                .get_array(index, &self.filter.ctypes_array, output);
         };
         Some(ResultsArray(&mut self.output_array))
     }
