@@ -71,7 +71,10 @@ impl<'a> QueryMut<'a> {
     ///
     /// This should theoritically faster for accessing / modifying the components
     /// due to lesser overhead.
-    pub fn write_array<'v>(&'a mut self, output: &'v mut Vec<&'a mut [u8]>) -> Option<ResultsArray<'a, 'v>> {
+    pub fn write_array<'v>(&'a self, output: &'v mut Vec<&'a mut [u8]>) -> Option<ResultsArray<'a, 'v>> {
+        unsafe { unsafe_utils::cast_ref_to_mut(self)._write_array(output) }
+    }
+    pub fn _write_array<'v>(&'a mut self, output: &'v mut Vec<&'a mut [u8]>) -> Option<ResultsArray<'a, 'v>> {
         let Some((archetype, index, filter)) = self._next() else {
             return None;
         };
