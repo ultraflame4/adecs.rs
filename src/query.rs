@@ -89,7 +89,6 @@ impl<'a> QueryMut<'a> {
         let Some(index) = self._step() else {
             return None;
         };
-        let archetype = self.archetype.as_mut().unwrap();
         unsafe {
             #[allow(invalid_reference_casting)]
             let output = &mut *(output_ref as *mut Vec<*mut [u8]>);
@@ -102,11 +101,6 @@ impl<'a> QueryMut<'a> {
                 let bytes = unsafe_utils::cast_ref_to_mut(data);
                 output.push(bytes);
             }
-
-            // archetype
-            //     .storage
-            //     .dense
-            //     .get_array(index, &self.filter.ctypes_array, output);
         };
         Some(ResultsArray(&mut self.output_array))
     }
