@@ -23,7 +23,7 @@ impl<'a> ResultsArray<'a> {
 
 pub struct QueryMut<'a> {
     filter: &'a QueryFilter,
-    components: Vec<Vec<*const BlockVec>>,
+    columns: Vec<Vec<*const BlockVec>>,
     pub archetypes: Vec<&'a mut Archetype>,
     archetype: Option<&'a mut Archetype>,
     current_block: usize,
@@ -96,7 +96,7 @@ impl<'a> QueryMut<'a> {
             output.reserve_exact(self.filter.ctypes_array.len());
             output.clear();
 
-            for c in &self.components {
+            for c in &self.columns {
                 let block = &*c[self.current_block];
                 let data = &block[index];
                 let bytes = unsafe_utils::cast_ref_to_mut(data);
@@ -144,7 +144,7 @@ impl World {
             filter,
             entities_count,
             archetype: archetypes.pop(),
-            components,
+            columns: components,
             archetypes,
             current_block: 0,
             output_array: vec![],
