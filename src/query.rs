@@ -17,7 +17,11 @@ impl<'a> QueryResults<'a> {
     /// Get the component data (bytes) for the component at this index in the bundle..
     #[inline(always)]
     pub fn data(&self, index: usize) -> &mut [u8] {
-        let block = self.columns[index][self.archetype_row];
+        let block = cfg_select! {
+            feature="unstable" => unsafe {self.columns.get_unchecked(index).get_unchecked(self.archetype_row)},
+            _ =>self.columns[index][self.archetype_row]
+        };
+
         let start = self.block_index * block.block_size;
         // THIS IS SAFE: unique borrow of World (via columns) gives us exclusive access
         unsafe {

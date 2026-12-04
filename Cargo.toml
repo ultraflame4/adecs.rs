@@ -6,6 +6,8 @@ edition = "2024"
 [features]
 
 benchmark-lite = []
+# Enables riskier features that skips bounds checks for increased performance.
+unstable = []
 
 [dev-dependencies]
 criterion = { version = "0.8", features = ["html_reports"] }
