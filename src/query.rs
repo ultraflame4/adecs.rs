@@ -2,13 +2,11 @@ use crate::{
     blockvec::BlockVec,
     component::{HasComponentId, QueryFilter},
     identity_hash::IdentityMap,
-    unsafe_utils,
     world::World,
 };
 // Each column contains rows of archetypes dense that actually store the components
 type ComponentColumn<'a> = Vec<&'a BlockVec>;
 
-type OutputArray = Vec<*mut [u8]>;
 pub struct QueryResults<'a> {
     columns: &'a [ComponentColumn<'a>],
     archetype_row: usize, // which row in each column Vec
@@ -107,10 +105,6 @@ impl<'a> QueryIter<'a> {
             return Some((index, meta));
         }
     }
-    // /// Returns the next result's components as ComponentBundle
-    // pub fn next_bundle(&mut self) -> Option<ComponentBundle<'_>> {
-    //     todo!("re implement later on")
-    // }
     /// Return the next result's components as an Array of bytes.
     /// Order is retained from the QueryFilter.
     ///
@@ -120,16 +114,6 @@ impl<'a> QueryIter<'a> {
         let Some((index, archetype)) = self._step() else {
             return None;
         };
-
-        //         let output = unsafe { unsafe_utils::cast_ref_to_mut(self.output_array) };
-        //         output.clear();
-        //
-        //         for c in &self.query.columns {
-        //             let block = &*c[archetype.row];
-        //             let data = &block[index];
-        //             let bytes = unsafe { unsafe_utils::cast_ref_to_mut(data) };
-        //             output.push(bytes);
-        //         }
 
         Some(QueryResults {
             filter: self.query.filter,
