@@ -61,7 +61,7 @@ impl<'a> QueryMut<'a> {
         QueryIter {
             archetype_idx: 0,
             query: self,
-            offset: 0,
+            progress: 0,
             _next: 0,
         }
     }
@@ -69,8 +69,10 @@ impl<'a> QueryMut<'a> {
 
 pub struct QueryIter<'a> {
     query: &'a QueryMut<'a>,
+    /// Current archetype index
     archetype_idx: usize,
-    offset: usize,
+    /// Progress in current archetype
+    progress: usize,
     _next: usize,
 }
 
@@ -79,32 +81,31 @@ impl<'a> QueryIter<'a> {
     pub fn total(&self) -> usize {
         self.query.entities_count
     }
-    /// Steps the iterator.
+    /// Advances the iterator.
     ///
     /// Returns the index to use for the current archetype.
     ///
     /// Returns None when finished.
     #[inline]
     fn _step(&mut self) -> Option<(usize, ArchetypeMeta)> {
-        let progress = self._next - self.offset;
-
-        let mut current = self.query.archetypes[self.archetype_idx];
-        // Advance to next archetype
-        if progress == current.entities_count {
-            self.archetype_idx += 1;
-            self.offset += progress;
-
+        loop {
             if self.archetype_idx >= self.query.archetypes.len() {
                 return None;
             }
 
-            current = self.query.archetypes[self.archetype_idx];
-        }
+            let meta = self.query.archetypes[self.archetype_idx];
+            if self.progress >= meta.entities_count {
+                // Advance to next archetype
+                self.archetype_idx += 1;
+                // Reset progress
+                self.progress = 0;
+                continue;
+            }
 
-        // Recalculate index to use.
-        let index = self._next - self.offset;
-        self._next += 1;
-        Some((index, current))
+            let index = self.progress;
+            self.progress += 1;
+            return Some((index, meta));
+        }
     }
     // /// Returns the next result's components as ComponentBundle
     // pub fn next_bundle(&mut self) -> Option<ComponentBundle<'_>> {
