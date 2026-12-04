@@ -58,10 +58,8 @@ pub struct QueryMut<'a> {
 }
 impl<'a> QueryMut<'a> {
     pub fn iter(&self) -> QueryIter<'_> {
-        let mut archetypes = self.archetypes.clone();
         QueryIter {
-            archetype: archetypes.pop(),
-            archetypes,
+            archetype_idx: 0,
             query: self,
             offset: 0,
             _next: 0,
@@ -71,8 +69,7 @@ impl<'a> QueryMut<'a> {
 
 pub struct QueryIter<'a> {
     query: &'a QueryMut<'a>,
-    archetypes: Vec<ArchetypeMeta>,
-    archetype: Option<ArchetypeMeta>,
+    archetype_idx: usize,
     offset: usize,
     _next: usize,
 }
@@ -91,22 +88,23 @@ impl<'a> QueryIter<'a> {
     fn _step(&mut self) -> Option<(usize, ArchetypeMeta)> {
         let progress = self._next - self.offset;
 
-        let Some(current) = &mut self.archetype else {
-            return None;
-        };
+        let mut current = self.query.archetypes[self.archetype_idx];
         // Advance to next archetype
         if progress == current.entities_count {
-            let Some(next) = self.archetypes.pop() else {
-                return None;
-            };
+            self.archetype_idx += 1;
             self.offset += progress;
-            (*current) = next;
+
+            if self.archetype_idx >= self.query.archetypes.len() {
+                return None;
+            }
+
+            current = self.query.archetypes[self.archetype_idx];
         }
 
         // Recalculate index to use.
         let index = self._next - self.offset;
         self._next += 1;
-        Some((index, *current))
+        Some((index, current))
     }
     // /// Returns the next result's components as ComponentBundle
     // pub fn next_bundle(&mut self) -> Option<ComponentBundle<'_>> {
