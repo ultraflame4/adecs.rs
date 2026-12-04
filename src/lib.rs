@@ -44,10 +44,10 @@ mod tests {
         }
 
         let filter = QueryFilter::from_slice(&[ctype_a, ctype_b]);
-        let query = world._query(&filter);
+        let query = world.query(&filter);
         for _next in query.iter() {}
         let filter = QueryFilter::from_slice(&[TestComponent::ctype()]);
-        let query = world._query(&filter);
+        let query = world.query(&filter);
 
         for next in query.iter() {
             let _c = next.parse::<TestComponent>(0);
@@ -70,14 +70,14 @@ mod tests {
         }
 
         let filter = QueryFilter::from_slice(&[TestComponent::ctype(), TestComponentB::ctype()]);
-        let query = world._query(&filter);
+        let query = world.query(&filter);
         for next in query.iter() {
             let a = *next.parse::<TestComponent>(0);
             let b = next.parse::<TestComponentB>(1);
             b.0 += a.0
         }
         let filter = QueryFilter::from_slice(&[TestComponentB::ctype()]);
-        let query = world._query(&filter);
+        let query = world.query(&filter);
         for next in query.iter() {
             let b = next.parse::<TestComponentB>(0);
             assert!(b.0 == 30, "Component integrity violated!")

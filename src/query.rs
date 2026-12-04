@@ -146,7 +146,7 @@ impl<'a> Iterator for QueryIter<'a> {
 }
 
 impl World {
-    pub fn _query<'a>(&'a mut self, filter: &'a QueryFilter) -> QueryMut<'a> {
+    pub fn query<'a>(&'a mut self, filter: &'a QueryFilter) -> QueryMut<'a> {
         let mut archetypes = Vec::with_capacity(self.archetypes.len());
         let mut components = IdentityMap::default();
         for k in &filter.ctypes {

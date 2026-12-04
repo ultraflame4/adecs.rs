@@ -36,7 +36,7 @@ fn bench_query(c: &mut Criterion) {
             |b| {
                 b.iter(|| {
                     let filter = QueryFilter::from_slice(&[Position::ctype(), Velocity::ctype()]);
-                    let query = world._query(&filter);
+                    let query = world.query(&filter);
                     for result in query.iter() {
                         let vel = *result.parse::<Velocity>(0);
                         let mut pos = result.parse::<Position>(1);
@@ -50,7 +50,7 @@ fn bench_query(c: &mut Criterion) {
             |b| {
                 b.iter(|| {
                     let filter = QueryFilter::from_slice(&[Position::ctype(), Velocity::ctype()]);
-                    let query = world._query(&filter);
+                    let query = world.query(&filter);
                     for result in query.iter() {
                         let vel = *result.get_s::<Velocity>();
                         let mut pos = result.get_s::<Position>();
