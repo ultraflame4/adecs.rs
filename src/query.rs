@@ -5,18 +5,28 @@ use crate::{
     unsafe_utils,
     world::World,
 };
+// Each column contains rows of archetypes dense that actually store the components
+type ComponentColumn<'a> = Vec<&'a BlockVec>;
+
 type OutputArray = Vec<*mut [u8]>;
 pub struct QueryResults<'a> {
-    array: &'a OutputArray,
+    columns: &'a [ComponentColumn<'a>],
+    archetype_row: usize, // which row in each column Vec
+    block_index: usize,   // which entity within that archetype's BlockVec
     filter: &'a QueryFilter,
 }
 impl<'a> QueryResults<'a> {
     /// Get the component data (bytes) for the component at this index in the bundle..
     #[inline(always)]
     pub fn data(&self, index: usize) -> &mut [u8] {
+        let block = self.columns[index][self.archetype_row];
+        let start = self.block_index * block.block_size;
+        // THIS IS SAFE: unique borrow of World (via columns) gives us exclusive access
         unsafe {
-            let cdata = self.array[index];
-            &mut *cdata
+            std::slice::from_raw_parts_mut(
+                block.data.as_ptr().add(start) as *mut u8,
+                block.block_size,
+            )
         }
     }
     /// Get the component data (bytes) for the component type in the results
@@ -32,9 +42,6 @@ impl<'a> QueryResults<'a> {
     }
 }
 
-// Each column contains rows of archetypes dense that actually store the components
-type ComponentColumn<'a> = Vec<&'a BlockVec>;
-
 #[derive(Clone, Copy)]
 struct ArchetypeMeta {
     /// Number of entities for this archetype.
@@ -48,7 +55,6 @@ pub struct QueryMut<'a> {
     columns: Vec<ComponentColumn<'a>>,
     archetypes: Vec<ArchetypeMeta>,
     entities_count: usize,
-    output_array: OutputArray,
 }
 impl<'a> QueryMut<'a> {
     pub fn iter(&self) -> QueryIter<'_> {
@@ -59,7 +65,6 @@ impl<'a> QueryMut<'a> {
             query: self,
             offset: 0,
             _next: 0,
-            output_array: &self.output_array,
         }
     }
 }
@@ -70,8 +75,6 @@ pub struct QueryIter<'a> {
     archetype: Option<ArchetypeMeta>,
     offset: usize,
     _next: usize,
-
-    output_array: &'a Vec<*mut [u8]>,
 }
 
 impl<'a> QueryIter<'a> {
@@ -119,19 +122,21 @@ impl<'a> QueryIter<'a> {
             return None;
         };
 
-        let output = unsafe { unsafe_utils::cast_ref_to_mut(self.output_array) };
-        output.clear();
-
-        for c in &self.query.columns {
-            let block = &*c[archetype.row];
-            let data = &block[index];
-            let bytes = unsafe { unsafe_utils::cast_ref_to_mut(data) };
-            output.push(bytes);
-        }
+        //         let output = unsafe { unsafe_utils::cast_ref_to_mut(self.output_array) };
+        //         output.clear();
+        //
+        //         for c in &self.query.columns {
+        //             let block = &*c[archetype.row];
+        //             let data = &block[index];
+        //             let bytes = unsafe { unsafe_utils::cast_ref_to_mut(data) };
+        //             output.push(bytes);
+        //         }
 
         Some(QueryResults {
-            array: &mut self.output_array,
             filter: self.query.filter,
+            columns: &self.query.columns,
+            archetype_row: archetype.row,
+            block_index: index,
         })
     }
 }
@@ -174,7 +179,6 @@ impl World {
             columns.push(components.remove(k).unwrap());
         }
         QueryMut {
-            output_array: Vec::with_capacity(filter.len()),
             filter,
             entities_count,
             columns,
