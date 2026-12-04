@@ -95,7 +95,8 @@ impl<'a> QueryIter<'a> {
                 return None;
             }
 
-            let meta = self.query.archetypes[self.archetype_idx];
+            // Guaranteed to never be OOB
+            let meta = unsafe { self.query.archetypes.get_unchecked(self.archetype_idx) };
             if self.progress >= meta.entities_count {
                 // Advance to next archetype
                 self.archetype_idx += 1;
@@ -106,7 +107,7 @@ impl<'a> QueryIter<'a> {
 
             let index = self.progress;
             self.progress += 1;
-            return Some((index, meta));
+            return Some((index, *meta));
         }
     }
     /// Return the next result's components as an Array of bytes.
