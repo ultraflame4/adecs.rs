@@ -120,7 +120,6 @@ impl<'a> QueryIter<'a> {
         };
 
         let output = unsafe { unsafe_utils::cast_ref_to_mut(self.output_array) };
-        output.reserve_exact(self.query.filter.len());
         output.clear();
 
         for c in &self.query.columns {
@@ -175,7 +174,7 @@ impl World {
             columns.push(components.remove(k).unwrap());
         }
         QueryMut {
-            output_array: vec![],
+            output_array: Vec::with_capacity(filter.len()),
             filter,
             entities_count,
             columns,
