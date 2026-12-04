@@ -1,13 +1,15 @@
 use std::{
-    collections::{HashMap, HashSet},
     hash::{DefaultHasher, Hasher},
     ops::BitXor,
 };
 
 use crate::{
-    blockvec::BlockVec, component::{
-        ComponentData, ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter,
-    }, identity_hash::{IdentityMap, IdentitySet}, storage::{self, DenseStorage, SparseIndex}, unsafe_utils,
+    blockvec::BlockVec,
+    component::{
+        ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter,
+    },
+    identity_hash::IdentityMap,
+    storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -35,7 +37,7 @@ impl ArchetypeId {
 /// Storage that stores multiple components together as an archetype
 pub struct Archetype {
     id: ArchetypeId,
-    pub(crate) ctypes: IdentitySet<ComponentId>,
+    pub(crate) ctypes: indexmap::IndexSet<ComponentId>,
     pub(crate) storage: DenseStorage<ArchetypeStorageBackend>,
 }
 
@@ -44,10 +46,7 @@ impl Archetype {
         Self {
             id: ArchetypeId::from_components(ctypes),
             storage: DenseStorage::new(ArchetypeStorageBackend::new(&ctypes)),
-            ctypes: ctypes
-                .iter()
-                .map(HasComponentType::id)
-                .collect::<IdentitySet<_>>(),
+            ctypes: ctypes.iter().map(HasComponentType::id).collect(),
         }
     }
 
@@ -66,18 +65,6 @@ impl Archetype {
     }
 }
 
-pub struct ComponentBundle<'a>(IdentityMap<ComponentId, &'a mut [u8]>);
-impl<'a> ComponentBundle<'a> {
-    /// Get the component data (bytes) for the component id from this bundle.
-    pub fn data(&mut self, component: ComponentId) -> &mut [u8] {
-        match self.0.get_mut(&component) {
-            Some(x) => x,
-            None => panic!("Component not found!"),
-        }
-    }
-}
-
-
 pub struct ArchetypeStorageBackend {
     pub components: IdentityMap<ComponentId, BlockVec>,
     count: usize,
@@ -94,57 +81,6 @@ impl ArchetypeStorageBackend {
         Self {
             components,
             count: 0,
-        }
-    }
-
-    /// Returns a bundle of components at index.
-    ///
-    /// **Params**
-    /// - index - Index of components
-    /// - filter - ids of component ids to be returned.
-    pub fn get_bundle(
-        &mut self,
-        index: usize,
-        filter: &IdentitySet<ComponentId>,
-    ) -> ComponentBundle<'_> {
-        let mut map = IdentityMap::default();
-        for (k, v) in &mut self.components {
-            if filter.contains(&k) {
-                map.insert(*k, &mut v[index]);
-            }
-        }
-        ComponentBundle(map)
-    }
-    /// Returns an array of components at index.
-    ///
-    /// **Params**
-    /// - index - Index of components
-    /// - filter - ids of component ids to be returned.
-    #[track_caller]
-    pub fn get_array<'a>(
-        &'a mut self,
-        index: usize,
-        filter: &[ComponentId],
-        output: &mut Vec<* mut [u8]>,
-    ) {
-        unsafe { self._get_array(index, filter, output) };
-    }
-    #[track_caller]
-    unsafe fn _get_array<'a>(
-        &'a mut self,
-        index: usize,
-        filter: &[ComponentId],
-        output: &mut Vec<* mut [u8]>,
-    ) {
-        output.clear();
-        for k in filter {
-            let v = self
-                .components
-                .get(&k)
-                .expect("ComponentId not found in this archetype!");
-            let data = &v[index];
-            // This is relatively safe as we have added lifetimes to tie the &mut references to the &mut self borrow.
-            output.push(unsafe { unsafe_utils::cast_ref_to_mut(data) });
         }
     }
 }

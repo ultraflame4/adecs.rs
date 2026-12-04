@@ -11,21 +11,32 @@ use std::any::{Any, TypeId};
 
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
-use crate::{archetype::ComponentBundle, component::{ComponentId, ComponentType, HasComponentType}, query::ResultsArray};
+use crate::{
+    component::{ComponentId, ComponentType, HasComponentType},
+    query::QueryResults,
+};
 
-
-pub trait StaticComponent: Any + FromBytes + IntoBytes + KnownLayout + Immutable{
+pub trait StaticComponent: Any + FromBytes + IntoBytes + KnownLayout + Immutable {
     fn id() -> crate::component::ComponentId {
         ComponentId::from_type(&TypeId::of::<Self>())
     }
-    fn size() -> usize where Self: Sized{
+    fn size() -> usize
+    where
+        Self: Sized,
+    {
         size_of::<Self>()
     }
-    fn ctype() -> ComponentType where Self: Sized{
-        ComponentType { id: Self::id(), size: Self::size() }
+    fn ctype() -> ComponentType
+    where
+        Self: Sized,
+    {
+        ComponentType {
+            id: Self::id(),
+            size: Self::size(),
+        }
     }
 }
-impl<T: StaticComponent> HasComponentType for T{
+impl<T: StaticComponent> HasComponentType for T {
     fn id(&self) -> crate::component::ComponentId {
         T::id()
     }
@@ -35,20 +46,19 @@ impl<T: StaticComponent> HasComponentType for T{
     }
 }
 
-impl<'a> ComponentBundle<'a>{
-    /// Get the static component this bundle.
-    #[track_caller]
-    pub fn get_s<T: StaticComponent>(&mut self) -> &mut T {
-        let bytes = self.data(T::id());
-        T::mut_from_bytes(bytes).expect("Failed to transmute static component from bytes!")
-    }
-}
-
-
-impl<'a> ResultsArray<'a> {
+impl<'a> QueryResults<'a> {
     /// Parses as the static component for the component data at this index in the bundle.
     #[inline]
-    pub fn parse<T: StaticComponent>(&mut self, index: usize) -> &mut T {
-        T::mut_from_bytes(self.data(index)).expect("Failed to transmute static component from bytes!")
+    pub fn parse<T: StaticComponent>(&self, index: usize) -> &mut T {
+        T::mut_from_bytes(self.data(index))
+            .expect("Failed to transmute static component from bytes!")
+    }
+    /// Parses as the static component for the component data in the bundle.
+    ///
+    /// This is usually slower than `parse` as additional time is taken to lookup the index
+    #[inline]
+    pub fn get_s<T: StaticComponent>(&self) -> &mut T {
+        T::mut_from_bytes(self.data_by(T::id()))
+            .expect("Failed to transmute static component from bytes!")
     }
 }

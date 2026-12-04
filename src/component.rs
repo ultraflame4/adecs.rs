@@ -1,10 +1,8 @@
 use std::{
     any::TypeId,
-    collections::{self, HashSet},
-    hash::{self, DefaultHasher, Hash, Hasher},
+    hash::{DefaultHasher, Hash, Hasher},
 };
 
-use crate::identity_hash::IdentitySet;
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ComponentId(pub(crate) u64);
@@ -110,14 +108,16 @@ impl HasComponentId for ComponentId {
 }
 
 pub struct QueryFilter {
-    pub(crate) ctypes: IdentitySet<ComponentId>,
-    pub(crate) ctypes_array: Vec<ComponentId>,
+    pub(crate) ctypes: indexmap::IndexSet<ComponentId>,
 }
 impl QueryFilter {
     pub fn from_slice(components: &[impl HasComponentId]) -> Self {
         Self {
             ctypes: components.iter().map(HasComponentId::id).collect(),
-            ctypes_array: components.iter().map(HasComponentId::id).collect(),
         }
+    }
+    /// Returns number of components in the filter
+    pub fn len(&self) -> usize {
+        self.ctypes.len()
     }
 }

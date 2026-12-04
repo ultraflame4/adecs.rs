@@ -4,7 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-perf = []
+
+benchmark-lite = []
 
 [dev-dependencies]
 criterion = { version = "0.8", features = ["html_reports"] }
@@ -14,6 +15,7 @@ rand = "0.10.4"
 [dependencies]
 anyhow = "1.0.105"
 bumpalo = "3.20.4"
+indexmap = "2.14.2"
 thiserror = "2.0.21"
 zerocopy = { version = "0.8.66", features = ["derive"] }
 zerocopy-derive = "0.8.66"

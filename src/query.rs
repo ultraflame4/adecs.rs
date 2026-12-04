@@ -1,42 +1,83 @@
-use std::{
-    collections::{HashSet, VecDeque},
-    sync::Arc,
-};
-
 use crate::{
-    archetype::{Archetype, ComponentBundle},
     blockvec::BlockVec,
-    component::{ComponentId, QueryFilter},
+    component::{HasComponentId, QueryFilter},
     identity_hash::IdentityMap,
     unsafe_utils,
     world::World,
 };
-
-pub struct ResultsArray<'a>(pub &'a mut Vec<*mut [u8]>);
-impl<'a> ResultsArray<'a> {
+type OutputArray = Vec<*mut [u8]>;
+pub struct QueryResults<'a> {
+    array: &'a OutputArray,
+    filter: &'a QueryFilter,
+}
+impl<'a> QueryResults<'a> {
     /// Get the component data (bytes) for the component at this index in the bundle..
     #[inline(always)]
-    pub fn data(&mut self, index: usize) -> &mut [u8] {
-        unsafe { &mut *(self.0[index]) }
+    pub fn data(&self, index: usize) -> &mut [u8] {
+        unsafe {
+            let cdata = self.array[index];
+            &mut *cdata
+        }
     }
+    /// Get the component data (bytes) for the component type in the results
+    #[inline(always)]
+    #[track_caller]
+    pub fn data_by(&self, ty: impl HasComponentId) -> &mut [u8] {
+        let index = self
+            .filter
+            .ctypes
+            .get_index_of(&ty.id())
+            .expect("Could not find component in this bundle!");
+        self.data(index)
+    }
+}
+
+// Each column contains rows of archetypes dense that actually store the components
+type ComponentColumn<'a> = Vec<&'a BlockVec>;
+
+#[derive(Clone, Copy)]
+struct ArchetypeMeta {
+    /// Number of entities for this archetype.
+    entities_count: usize,
+    /// Index of this archetype in the column (row index)
+    row: usize,
 }
 
 pub struct QueryMut<'a> {
     filter: &'a QueryFilter,
-    columns: Vec<Vec<*const BlockVec>>,
-    pub archetypes: Vec<&'a mut Archetype>,
-    archetype: Option<&'a mut Archetype>,
-    current_block: usize,
-    offset: usize,
-    _next: usize,
+    columns: Vec<ComponentColumn<'a>>,
+    archetypes: Vec<ArchetypeMeta>,
     entities_count: usize,
-    output_array: Vec<*mut [u8]>,
+    output_array: OutputArray,
+}
+impl<'a> QueryMut<'a> {
+    pub fn iter(&self) -> QueryIter<'_> {
+        let mut archetypes = self.archetypes.clone();
+        QueryIter {
+            archetype: archetypes.pop(),
+            archetypes,
+            query: self,
+            offset: 0,
+            _next: 0,
+            output_array: &self.output_array,
+        }
+    }
 }
 
-impl<'a> QueryMut<'a> {
+pub struct QueryIter<'a> {
+    query: &'a QueryMut<'a>,
+    archetypes: Vec<ArchetypeMeta>,
+    archetype: Option<ArchetypeMeta>,
+    offset: usize,
+    _next: usize,
+
+    output_array: &'a Vec<*mut [u8]>,
+}
+
+impl<'a> QueryIter<'a> {
     /// Total number of entities in the results.
     pub fn total(&self) -> usize {
-        self.entities_count
+        self.query.entities_count
     }
     /// Steps the iterator.
     ///
@@ -44,74 +85,72 @@ impl<'a> QueryMut<'a> {
     ///
     /// Returns None when finished.
     #[inline]
-    fn _step(&mut self) -> Option<usize> {
+    fn _step(&mut self) -> Option<(usize, ArchetypeMeta)> {
         let progress = self._next - self.offset;
 
         let Some(current) = &mut self.archetype else {
             return None;
         };
         // Advance to next archetype
-        if progress == current.storage.len() {
+        if progress == current.entities_count {
             let Some(next) = self.archetypes.pop() else {
                 return None;
             };
             self.offset += progress;
             (*current) = next;
-            self.current_block += 1;
         }
 
         // Recalculate index to use.
         let index = self._next - self.offset;
         self._next += 1;
-        Some(index)
+        Some((index, *current))
     }
-    /// Returns the next result's components as ComponentBundle
-    pub fn next_bundle(&mut self) -> Option<ComponentBundle<'_>> {
-        let Some(index) = self._step() else {
-            return None;
-        };
-
-        let archetype = self.archetype.as_mut().unwrap();
-        let data = archetype
-            .storage
-            .dense
-            .get_bundle(index, &self.filter.ctypes);
-
-        Some(data)
-    }
+    // /// Returns the next result's components as ComponentBundle
+    // pub fn next_bundle(&mut self) -> Option<ComponentBundle<'_>> {
+    //     todo!("re implement later on")
+    // }
     /// Return the next result's components as an Array of bytes.
     /// Order is retained from the QueryFilter.
     ///
     /// This should theoritically faster for accessing / modifying the components
     /// due to lesser overhead.
-    pub fn next_array(&mut self) -> Option<ResultsArray<'_>> {
-        let output_ref = &self.output_array as *const Vec<*mut [u8]>;
-        let Some(index) = self._step() else {
+    pub fn next_array(&mut self) -> Option<QueryResults<'a>> {
+        let Some((index, archetype)) = self._step() else {
             return None;
         };
-        unsafe {
-            #[allow(invalid_reference_casting)]
-            let output = &mut *(output_ref as *mut Vec<*mut [u8]>);
-            output.reserve_exact(self.filter.ctypes_array.len());
-            output.clear();
 
-            for c in &self.columns {
-                let block = &*c[self.current_block];
-                let data = &block[index];
-                let bytes = unsafe_utils::cast_ref_to_mut(data);
-                output.push(bytes);
-            }
-        };
-        Some(ResultsArray(&mut self.output_array))
+        let output = unsafe { unsafe_utils::cast_ref_to_mut(self.output_array) };
+        output.reserve_exact(self.query.filter.len());
+        output.clear();
+
+        for c in &self.query.columns {
+            let block = &*c[archetype.row];
+            let data = &block[index];
+            let bytes = unsafe { unsafe_utils::cast_ref_to_mut(data) };
+            output.push(bytes);
+        }
+
+        Some(QueryResults {
+            array: &mut self.output_array,
+            filter: self.query.filter,
+        })
+    }
+}
+
+impl<'a> Iterator for QueryIter<'a> {
+    type Item = QueryResults<'a>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.next_array()
     }
 }
 
 impl World {
     pub fn _query<'a>(&'a mut self, filter: &'a QueryFilter) -> QueryMut<'a> {
         let mut archetypes = Vec::with_capacity(self.archetypes.len());
-        let mut components_map = IdentityMap::default();
-        for k in &filter.ctypes_array {
-            components_map.insert(*k, vec![]);
+        let mut components = IdentityMap::default();
+        for k in &filter.ctypes {
+            components.insert(*k, vec![]);
         }
 
         let mut entities_count = 0;
@@ -119,29 +158,28 @@ impl World {
             if archetype.contains(&filter) {
                 entities_count += archetype.storage.len();
 
-                for k in &filter.ctypes_array {
-                    let blocks = components_map.get_mut(k).unwrap();
-                    let dense = archetype.storage.dense.components.get_mut(&k).unwrap() as *const _;
+                for k in &filter.ctypes {
+                    let blocks = components.get_mut(k).unwrap();
+                    let dense = archetype.storage.dense.components.get(&k).unwrap();
                     blocks.push(dense);
                 }
-                archetypes.push(archetype);
+                archetypes.push(ArchetypeMeta {
+                    entities_count: archetype.storage.len(),
+                    row: archetypes.len(),
+                });
             }
         }
         // Flatten components into normal array
-        let mut components = Vec::with_capacity(filter.ctypes_array.len());
-        for k in &filter.ctypes_array {
-            components.push(components_map.remove(k).unwrap());
+        let mut columns = Vec::with_capacity(filter.len());
+        for k in &filter.ctypes {
+            columns.push(components.remove(k).unwrap());
         }
         QueryMut {
-            _next: 0,
-            offset: 0,
+            output_array: vec![],
             filter,
             entities_count,
-            archetype: archetypes.pop(),
-            columns: components,
+            columns,
             archetypes,
-            current_block: 0,
-            output_array: vec![],
         }
     }
 }

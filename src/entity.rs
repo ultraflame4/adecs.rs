@@ -1,4 +1,4 @@
-use crate::{component::ComponentInstance, storage::SparseIndex};
+use crate::storage::SparseIndex;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Entity(pub(crate) SparseIndex);

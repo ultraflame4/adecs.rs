@@ -2,6 +2,8 @@ use std::ops::{Add, AddAssign};
 
 use ecs_aecs::static_components::StaticComponent;
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
+
+#[cfg(not(feature = "benchmark-lite"))]
 pub const ENTITIES_COUNT: [i32; 10] = [
     10_000,
     20_000,
@@ -13,6 +15,11 @@ pub const ENTITIES_COUNT: [i32; 10] = [
     800_000,
     1000_000,
     1100_000,
+];
+#[cfg(feature = "benchmark-lite")]
+pub const ENTITIES_COUNT: [i32; 2] = [
+    1000,
+    100_000,
 ];
 
 #[derive(Debug, FromBytes, IntoBytes, Immutable, KnownLayout, Clone, Copy)]

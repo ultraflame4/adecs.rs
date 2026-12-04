@@ -8,12 +8,12 @@
 use std::time::Duration;
 
 use criterion::{
-    BatchSize, BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main,
+    BenchmarkId, Criterion, Throughput, criterion_group,
+    criterion_main,
 };
 
 use ecs_aecs::{
-    component::{ComponentType, QueryFilter},
-    entity::{self, Entity},
+    component::QueryFilter,
     static_components::StaticComponent,
     world::World,
 };
@@ -44,8 +44,8 @@ fn bench_query(c: &mut Criterion) {
             |b| {
                 b.iter(|| {
                     let filter = QueryFilter::from_slice(&[Position::ctype(), Velocity::ctype()]);
-                    let mut query = world._query(&filter);
-                    while let Some(mut result) = query.next_array() {
+                    let query = world._query(&filter);
+                    for result in query.iter() {
                         let vel = *result.parse::<Velocity>(0);
                         let mut pos = result.parse::<Position>(1);
                         pos += vel
@@ -58,8 +58,8 @@ fn bench_query(c: &mut Criterion) {
             |b| {
                 b.iter(|| {
                     let filter = QueryFilter::from_slice(&[Position::ctype(), Velocity::ctype()]);
-                    let mut query = world._query(&filter);
-                    while let Some(mut result) = query.next_bundle() {
+                    let query = world._query(&filter);
+                    for result in query.iter() {
                         let vel = *result.get_s::<Velocity>();
                         let mut pos = result.get_s::<Position>();
                         pos += vel

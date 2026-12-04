@@ -1,4 +1,4 @@
-use std::{collections::HashMap, hash::BuildHasher};
+use std::collections::HashMap;
 
 use crate::{
     archetype::{Archetype, ArchetypeId},
@@ -40,7 +40,7 @@ impl World {
         ctype
     }
 
-    pub fn build_entity(&mut self) -> SpawnEntity {
+    pub fn build_entity(&mut self) -> SpawnEntity<'_> {
         SpawnEntity {
             components: vec![],
             world: self,
