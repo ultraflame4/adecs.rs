@@ -9,6 +9,7 @@ benchmark-lite = []
 
 [dev-dependencies]
 criterion = { version = "0.8", features = ["html_reports"] }
+bevy_ecs = "0.20.1"
 hecs = "0.11.2"
 rand = "0.10.4"
 

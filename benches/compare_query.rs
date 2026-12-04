@@ -59,7 +59,7 @@ fn bench_query(c: &mut Criterion) {
                 });
             },
         );
-        // ----- HECS COMPARISON -----
+        // ----- hecs COMPARISON -----
         {
             // Build world
             let mut world = hecs::World::new();
@@ -75,6 +75,30 @@ fn bench_query(c: &mut Criterion) {
                     for (mut pos, vel) in world.query_mut::<(&mut Position, &Velocity)>() {
                         pos += *vel;
                     }
+                });
+            });
+        }
+        // ----- bevy_ecs COMPARISON -----
+        {
+            // Build world
+            let mut world = bevy_ecs::prelude::World::new();
+            for _ in 0..entity_count {
+                world.spawn((
+                    Position(rand::random(), rand::random(), rand::random()),
+                    Velocity(rand::random(), rand::random(), rand::random()),
+                ));
+            }
+            fn system(mut query: bevy_ecs::prelude::Query<(&mut Position, &Velocity)>) {
+                for (mut pos, vel) in &mut query {
+                    *pos += *vel;
+                }
+            }
+            let mut schedule = bevy_ecs::prelude::Schedule::default();
+            schedule.add_systems(system);
+            // Run Query test
+            group.bench_function(BenchmarkId::new("bevy_ecs/pos+vel", entity_count), |b| {
+                b.iter(|| {
+                    schedule.run(&mut world);
                 });
             });
         }

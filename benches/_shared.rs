@@ -22,9 +22,11 @@ pub const ENTITIES_COUNT: [i32; 2] = [
     100_000,
 ];
 
+#[derive(bevy_ecs::prelude::Component)]
 #[derive(Debug, FromBytes, IntoBytes, Immutable, KnownLayout, Clone, Copy)]
 pub struct Position(pub f32, pub f32, pub f32);
 impl StaticComponent for Position {}
+#[derive(bevy_ecs::prelude::Component)]
 #[derive(Debug, FromBytes, IntoBytes, Immutable, KnownLayout, Clone, Copy)]
 pub struct Velocity(pub f32, pub f32, pub f32);
 impl StaticComponent for Velocity {}
