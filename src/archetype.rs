@@ -5,9 +5,7 @@ use std::{
 
 use crate::{
     blockvec::BlockVec,
-    component::{
-        ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter,
-    },
+    component::{ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter},
     identity_hash::IdentityMap,
     storage::{self, DenseStorage, SparseIndex},
 };
