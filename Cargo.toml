@@ -8,6 +8,7 @@ edition = "2024"
 benchmark-lite = []
 # Enables riskier features that skips bounds checks for increased performance.
 unstable = []
+macros = ["dep:adecs-macros"]
 
 [dev-dependencies]
 criterion = { version = "0.8", features = ["html_reports"] }
@@ -17,12 +18,15 @@ rand = "0.10.4"
 
 [dependencies]
 anyhow = "1.0.105"
-bumpalo = "3.20.4"
 indexmap = "2.14.2"
 thiserror = "2.0.21"
+adecs-macros = { path = "crates/macros", optional = true }
 zerocopy = { version = "0.8.66", features = ["derive"] }
 zerocopy-derive = "0.8.66"
 
 [[bench]]
 name = "compare_query"
 harness = false
+
+[workspace]
+members = ["crates/macros"]

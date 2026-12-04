@@ -6,9 +6,9 @@ version = 4
 name = "adecs"
 version = "0.1.0"
 dependencies = [
+ "adecs-macros",
  "anyhow",
  "bevy_ecs",
- "bumpalo",
  "criterion",
  "hecs",
  "indexmap",
@@ -17,6 +17,10 @@ dependencies = [
  "zerocopy",
  "zerocopy-derive",
 ]
+
+[[package]]
+name = "adecs-macros"
+version = "0.1.0"
 
 [[package]]
 name = "aho-corasick"
