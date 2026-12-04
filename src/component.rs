@@ -1,7 +1,8 @@
 use std::{
-    any::TypeId,
-    hash::{DefaultHasher, Hash, Hasher},
+    any::TypeId, hash::{BuildHasherDefault, DefaultHasher, Hash, Hasher},
 };
+
+use crate::identity_hash::{IdentityHasher, IdentitySet};
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ComponentId(pub(crate) u64);
@@ -107,7 +108,7 @@ impl HasComponentId for ComponentId {
 }
 
 pub struct QueryFilter {
-    pub(crate) ctypes: indexmap::IndexSet<ComponentId>,
+    pub(crate) ctypes: IdentitySet<ComponentId>,
 }
 impl QueryFilter {
     pub fn from_slice(components: &[impl HasComponentId]) -> Self {

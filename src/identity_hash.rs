@@ -6,7 +6,7 @@ use std::{
 /// Indicate that the value is already hashed, can can be used as is for hashmaps.
 
 pub type IdentityMap<K, V> = HashMap<K, V, BuildHasherDefault<IdentityHasher>>;
-pub type IdentitySet<K> = HashSet<K, BuildHasherDefault<IdentityHasher>>;
+pub type IdentitySet<K> = indexmap::IndexSet<K, BuildHasherDefault<IdentityHasher>>;
 
 #[derive(Default)]
 pub struct IdentityHasher(u64);

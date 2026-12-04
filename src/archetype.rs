@@ -4,10 +4,7 @@ use std::{
 };
 
 use crate::{
-    blockvec::BlockVec,
-    component::{ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter},
-    identity_hash::IdentityMap,
-    storage::{self, DenseStorage, SparseIndex},
+    blockvec::BlockVec, component::{ComponentId, ComponentInstance, ComponentType, HasComponentType, QueryFilter}, identity_hash::{IdentityMap, IdentitySet}, storage::{self, DenseStorage, SparseIndex},
 };
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
@@ -35,7 +32,7 @@ impl ArchetypeId {
 /// Storage that stores multiple components together as an archetype
 pub struct Archetype {
     id: ArchetypeId,
-    pub(crate) ctypes: indexmap::IndexSet<ComponentId>,
+    pub(crate) ctypes: IdentitySet<ComponentId>,
     pub(crate) storage: DenseStorage<ArchetypeStorageBackend>,
 }
 
