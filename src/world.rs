@@ -12,6 +12,15 @@ use crate::{
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
 pub type Archetypes = HashMap<ArchetypeId, Archetype>;
 
+pub trait SpawnBundle {
+    fn into(self) -> Vec<ComponentInstance>;
+}
+impl SpawnBundle for Vec<ComponentInstance> {
+    fn into(self) -> Vec<ComponentInstance> {
+        self
+    }
+}
+
 #[derive(Default)]
 pub struct World {
     pub component_types: ComponentTypes,
@@ -40,12 +49,23 @@ impl World {
         ctype
     }
 
-    pub fn build_entity(&mut self) -> SpawnEntity<'_> {
-        SpawnEntity {
+    /// Dynamically build an entity to spawn.
+    pub fn build_entity(&mut self) -> EntityBuilder<'_> {
+        EntityBuilder {
             components: vec![],
             world: self,
             _spawned: None,
         }
+    }
+
+    /// Spawn an entity with these components
+    pub fn spawn(&mut self, components: impl SpawnBundle) {
+        EntityBuilder {
+            components: components.into(),
+            world: self,
+            _spawned: None,
+        }
+        .finish();
     }
 
     /// Remove an entity from the world. Returns the removed component data, or `None` if
@@ -63,12 +83,12 @@ pub struct EntityData {
 }
 
 /// Entity Builder. Executes on `finish()` or `Drop`
-pub struct SpawnEntity<'a> {
+pub struct EntityBuilder<'a> {
     pub world: &'a mut World,
     pub components: Vec<ComponentInstance>,
     _spawned: Option<Entity>,
 }
-impl<'a> SpawnEntity<'a> {
+impl<'a> EntityBuilder<'a> {
     pub fn try_attach(&mut self, component: ComponentInstance) -> Result<&mut Self, WorldError> {
         let ty = self
             .world
@@ -91,7 +111,7 @@ impl<'a> SpawnEntity<'a> {
     ///
     /// If not registered to the world, Static components are auto added/registered.
     pub fn attach_static<T: StaticComponent>(&mut self, component: T) -> &mut Self {
-        if !self.world.component_types.contains_key(&T::id()){
+        if !self.world.component_types.contains_key(&T::id()) {
             self.world.static_component::<T>();
         }
 
@@ -132,7 +152,7 @@ impl<'a> SpawnEntity<'a> {
     }
 }
 
-impl<'a> Drop for SpawnEntity<'a> {
+impl<'a> Drop for EntityBuilder<'a> {
     fn drop(&mut self) {
         self._finish();
     }

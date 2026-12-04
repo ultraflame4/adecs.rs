@@ -12,7 +12,7 @@ use std::any::{Any, TypeId};
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 use crate::{
-    component::{ComponentId, ComponentType, HasComponentType},
+    component::{ComponentId, ComponentInstance, ComponentType, HasComponentType},
     query::QueryResults,
 };
 
@@ -46,6 +46,15 @@ impl<T: StaticComponent> HasComponentType for T {
     }
 }
 
+impl<T: StaticComponent> From<T> for ComponentInstance {
+    fn from(value: T) -> Self {
+        ComponentInstance {
+            ty: T::ctype(),
+            data: value.as_bytes().to_vec(),
+        }
+    }
+}
+
 impl<'a> QueryResults<'a> {
     /// Parses as the static component for the component data at this index in the bundle.
     #[inline]
@@ -62,3 +71,22 @@ impl<'a> QueryResults<'a> {
             .expect("Failed to transmute static component from bytes!")
     }
 }
+
+macro_rules! impl_spawn_bundle {
+    () => {};
+    ($first:ident, $($seq: ident),* $(,)?) => {
+        impl_spawn_bundle!( $($seq,)*);
+        impl<$first : StaticComponent, $($seq : StaticComponent),*> crate::world::SpawnBundle for ($first, $($seq),*) {
+            fn into(self) -> Vec<ComponentInstance> {
+                #[allow(non_snake_case)]
+                let ($first, $( $seq ,)*) = self;
+                vec![
+                    $first.into(),  $($seq.into() ),*
+                ]
+            }
+        }
+
+    };
+}
+
+impl_spawn_bundle!(T0, T1, T2, T3, T4, T5, T6, T7, T8, T9);

@@ -7,16 +7,9 @@
 
 use std::time::Duration;
 
-use criterion::{
-    BenchmarkId, Criterion, Throughput, criterion_group,
-    criterion_main,
-};
+use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 
-use ecs_aecs::{
-    component::QueryFilter,
-    static_components::StaticComponent,
-    world::World,
-};
+use ecs_aecs::{component::QueryFilter, static_components::StaticComponent, world::World};
 mod _shared;
 pub use _shared::*;
 // ---------------------------------------------------------------------------
@@ -32,11 +25,10 @@ fn bench_query(c: &mut Criterion) {
         // Build world
         let mut world = World::default();
         for _ in 0..entity_count {
-            world
-                .build_entity()
-                .attach_static(Position(rand::random(), rand::random(), rand::random()))
-                .attach_static(Velocity(rand::random(), rand::random(), rand::random()))
-                .finish();
+            world.spawn((
+                Position(rand::random(), rand::random(), rand::random()),
+                Velocity(rand::random(), rand::random(), rand::random()),
+            ));
         }
         // Run Query test
         group.bench_function(
