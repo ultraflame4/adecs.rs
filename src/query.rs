@@ -56,7 +56,7 @@ pub struct QueryMut<'a> {
     filter: &'a QueryFilter,
     columns: Vec<ComponentColumn<'a>>,
     archetypes: Vec<ArchetypeMeta>,
-    entities_count: usize,
+    pub entities_count: usize,
 }
 impl<'a> QueryMut<'a> {
     pub fn iter(&self) -> QueryIter<'_> {

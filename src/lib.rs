@@ -61,16 +61,27 @@ mod tests {
         world.static_component::<TestComponentB>();
 
         // Spawn entity
+        let entities_count = 2000;
         {
-            world
-                .build_entity()
-                .attach_static(TestComponent(10))
-                .attach_static(TestComponent(20))
-                .finish();
+            for _ in 0..entities_count {
+                let rand_a = rand::random::<f32>() * 100.0;
+                let rand_b = rand::random::<f32>() * 100.0;
+                world.spawn((
+                    TestComponent(rand_a as usize),
+                    TestComponent(rand_b as usize),
+                ));
+            }
         }
 
         let filter = QueryFilter::from_slice(&[TestComponent::ctype(), TestComponentB::ctype()]);
         let query = world.query(&filter);
+
+        assert!(
+            query.entities_count == entities_count,
+            "query entitues_count mismatch. Expected {entities_count} entities. Got {}.",
+            query.entities_count
+        );
+
         for next in query.iter() {
             let a = *next.parse::<TestComponent>(0);
             let b = next.parse::<TestComponentB>(1);
@@ -78,9 +89,15 @@ mod tests {
         }
         let filter = QueryFilter::from_slice(&[TestComponentB::ctype()]);
         let query = world.query(&filter);
+        let mut count = 0;
         for next in query.iter() {
             let b = next.parse::<TestComponentB>(0);
+            count += 1;
             assert!(b.0 == 30, "Component integrity violated!")
         }
+        assert!(
+            count == entities_count,
+            "query results mismatch. Expected {entities_count} entities. Got {count}."
+        )
     }
 }
