@@ -60,8 +60,9 @@ impl World {
 
     /// Spawn an entity with these components
     pub fn spawn(&mut self, components: impl SpawnBundle) {
+        let components = components.into();
         EntityBuilder {
-            components: components.into(),
+            components,
             world: self,
             _spawned: None,
         }

@@ -147,6 +147,7 @@ impl World {
 
         let mut entities_count = 0;
         for (_, archetype) in &mut self.archetypes {
+            println!("contains {:?} {:?} {}", archetype.ctypes, filter.ctypes);
             if archetype.contains(&filter) && archetype.storage.len() > 0 {
                 entities_count += archetype.storage.len();
 

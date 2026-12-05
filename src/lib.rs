@@ -68,7 +68,7 @@ mod tests {
                 let rand_b = rand::random::<f32>() * 100.0;
                 world.spawn((
                     TestComponent(rand_a as usize),
-                    TestComponent(rand_b as usize),
+                    TestComponentB(rand_b as usize),
                 ));
             }
         }
@@ -78,7 +78,7 @@ mod tests {
 
         assert!(
             query.entities_count == entities_count,
-            "query entitues_count mismatch. Expected {entities_count} entities. Got {}.",
+            "query entities_count mismatch. Expected {entities_count} entities. Got {}.",
             query.entities_count
         );
 
