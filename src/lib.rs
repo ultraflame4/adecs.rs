@@ -5,11 +5,14 @@ pub mod entity;
 mod errors;
 mod identity_hash;
 mod query;
+pub mod spawn;
 pub mod static_components;
 mod storage;
 mod unsafe_utils;
 pub mod world;
-pub mod spawn;
+
+#[cfg(feature = "macros")]
+pub use adecs_macros::static_component;
 
 #[cfg(test)]
 mod tests {

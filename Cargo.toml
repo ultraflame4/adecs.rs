@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-
+default = ["macros"]
 benchmark-lite = []
 # Enables riskier features that skips bounds checks for increased performance.
 unstable = []
@@ -20,7 +20,7 @@ rand = "0.10.4"
 anyhow = "1.0.105"
 indexmap = "2.14.2"
 thiserror = "2.0.21"
-adecs-macros = { path = "crates/macros", optional = true }
+adecs-macros = { path = "crates/macros", version = "0.1", optional = true }
 zerocopy = { version = "0.8.66", features = ["derive"] }
 zerocopy-derive = "0.8.66"
 
