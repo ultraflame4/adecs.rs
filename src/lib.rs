@@ -85,7 +85,7 @@ mod tests {
         for next in query.iter() {
             let a = *next.parse::<TestComponent>(0);
             let b = next.parse::<TestComponentB>(1);
-            b.0 += a.0
+            b.0 = a.0
         }
         let filter = QueryFilter::from_slice(&[TestComponentB::ctype()]);
         let query = world.query(&filter);
