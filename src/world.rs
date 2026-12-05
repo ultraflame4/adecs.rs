@@ -1,7 +1,13 @@
 use std::collections::HashMap;
 
 use crate::{
-    archetype::{Archetype, ArchetypeId}, component::{ComponentId, ComponentInstance, ComponentType, HasComponentId}, entity::Entity, errors::WorldError, static_components::StaticComponent, storage::{DenseStorage, SparseIndex},
+    archetype::{Archetype, ArchetypeId},
+    component::{ComponentId, ComponentInstance, ComponentType, HasComponentId, HasComponentType},
+    entity::Entity,
+    errors::WorldError,
+    identity_hash::IdentitySet,
+    static_components::StaticComponent,
+    storage::{DenseStorage, SparseIndex},
 };
 
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
@@ -53,6 +59,13 @@ impl World {
         }
     }
 
+    pub fn get_or_create_archetype(&mut self, ctypes: &[impl HasComponentType]) -> &mut Archetype {
+        let archetype_id = ArchetypeId::from_components(&ctypes);
+        self.archetypes
+            .entry(archetype_id)
+            .or_insert_with(|| Archetype::new(ctypes))
+    }
+
     /// Spawn an entity with these components
     pub fn spawn(&mut self, components: impl SpawnBundle) {
         let components = components.into();
@@ -73,14 +86,31 @@ impl World {
     }
 
     /// Remove components from an entity
-    pub fn remove_components(&mut self, entity: Entity, components: &[impl HasComponentId]){
-        let meta = self.entities.get_mut(entity.0).expect("Invalid entity!");
+    pub fn remove_components(&mut self, entity: Entity, components: &[impl HasComponentId]) {
+        let entity_data = self.entities.get_mut(entity.0).expect("Unknown entity!");
+        let archetype = self
+            .archetypes
+            .get_mut(&entity_data.archetype)
+            .expect("Invalid entity!");
+
+        let new_archetype = {
+            let mut a = archetype.ctypes.clone();
+            for cid in components {
+                a.swap_remove(&cid.id());
+            }
+            a
+        };
+        archetype
+            .remove(entity_data.sparse)
+            .expect("Entity already removed!");
+
         todo!()
     }
 }
 
 pub struct EntityData {
     archetype: ArchetypeId,
+    /// Sparse index of entity in the archetype.
     sparse: SparseIndex,
 }
 
@@ -124,20 +154,12 @@ impl<'a> EntityBuilder<'a> {
         .expect("Failed to attach component")
     }
 
-    pub fn archetype_id(&self) -> ArchetypeId {
-        ArchetypeId::from_components(&self.components)
-    }
-
     fn _finish(&mut self) -> Entity {
         if let Some(spawned) = self._spawned {
             return spawned;
         }
-        let archetype_id = self.archetype_id();
-        let archetype = self
-            .world
-            .archetypes
-            .entry(archetype_id)
-            .or_insert_with(|| Archetype::new(&self.components));
+        let archetype_id = ArchetypeId::from_components(&self.components);
+        let archetype = self.world.get_or_create_archetype(&self.components);
 
         let sparse = archetype.insert(&self.components);
         let entity = self.world.entities.add(EntityData {
