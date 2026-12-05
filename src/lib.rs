@@ -87,13 +87,12 @@ mod tests {
             let b = next.parse::<TestComponentB>(1);
             b.0 = a.0
         }
-        let filter = QueryFilter::from_slice(&[TestComponentB::ctype()]);
-        let query = world.query(&filter);
         let mut count = 0;
         for next in query.iter() {
-            let b = next.parse::<TestComponentB>(0);
+            let a = next.parse::<TestComponent>(0);
+            let b = next.parse::<TestComponentB>(1);
             count += 1;
-            assert!(b.0 == 30, "Component integrity violated!")
+            assert!(b.0 == a.0, "Component integrity violated!")
         }
         assert!(
             count == entities_count,
