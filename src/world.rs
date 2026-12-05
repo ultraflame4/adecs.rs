@@ -11,7 +11,24 @@ use crate::{
 };
 
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
-pub type Archetypes = HashMap<ArchetypeId, Archetype>;
+
+#[derive(Default)]
+pub struct Archetypes(pub(crate) HashMap<ArchetypeId, Archetype>);
+impl Archetypes {
+    fn get_mut(&mut self, k: &ArchetypeId) -> Option<&mut Archetype> {
+        self.0.get_mut(k)
+    }
+    pub fn for_ctypes(&mut self, ctypes: &[impl HasComponentType]) -> &mut Archetype {
+        let archetype_id = ArchetypeId::from_components(&ctypes);
+        self.0
+            .entry(archetype_id)
+            .or_insert_with(|| Archetype::new(ctypes))
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+}
 
 pub trait SpawnBundle {
     fn into(self) -> Vec<ComponentInstance>;
@@ -59,13 +76,6 @@ impl World {
         }
     }
 
-    pub fn get_or_create_archetype(&mut self, ctypes: &[impl HasComponentType]) -> &mut Archetype {
-        let archetype_id = ArchetypeId::from_components(&ctypes);
-        self.archetypes
-            .entry(archetype_id)
-            .or_insert_with(|| Archetype::new(ctypes))
-    }
-
     /// Spawn an entity with these components
     pub fn spawn(&mut self, components: impl SpawnBundle) {
         let components = components.into();
@@ -86,25 +96,27 @@ impl World {
     }
 
     /// Remove components from an entity
-    pub fn remove_components(&mut self, entity: Entity, components: &[impl HasComponentId]) {
+    ///
+    /// **Params**
+    /// - `filter` - List of components to remove
+    pub fn remove_components(&mut self, entity: Entity, filter: &IdentitySet<ComponentId>) {
         let entity_data = self.entities.get_mut(entity.0).expect("Unknown entity!");
         let archetype = self
             .archetypes
             .get_mut(&entity_data.archetype)
             .expect("Invalid entity!");
 
-        let new_archetype = {
-            let mut a = archetype.ctypes.clone();
-            for cid in components {
-                a.swap_remove(&cid.id());
-            }
-            a
-        };
-        archetype
+        let components = archetype
             .remove(entity_data.sparse)
-            .expect("Entity already removed!");
+            .expect("Entity already removed!")
+            .into_iter()
+            .filter(|x| filter.contains(&x.ty.id))
+            .collect::<Vec<_>>();
 
-        todo!()
+        let new_archetype = self.archetypes.for_ctypes(&components);
+        let sparse = new_archetype.insert(&components);
+        entity_data.sparse = sparse;
+        entity_data.archetype = new_archetype.id;
     }
 }
 
@@ -158,12 +170,12 @@ impl<'a> EntityBuilder<'a> {
         if let Some(spawned) = self._spawned {
             return spawned;
         }
-        let archetype_id = ArchetypeId::from_components(&self.components);
-        let archetype = self.world.get_or_create_archetype(&self.components);
+
+        let archetype = self.world.archetypes.for_ctypes(&self.components);
 
         let sparse = archetype.insert(&self.components);
-        let entity = self.world.entities.add(EntityData {
-            archetype: archetype_id,
+        let entity: SparseIndex = self.world.entities.add(EntityData {
+            archetype: archetype.id,
             sparse,
         });
         let spawned = Entity(entity);
