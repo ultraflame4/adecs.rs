@@ -54,7 +54,7 @@ mod tests {
         }
     }
     #[test]
-    fn verify_component_integrity_query_array() {
+    fn verify_component_integrity() {
         let mut world = World::default();
 
         world.static_component::<TestComponent>();
