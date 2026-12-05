@@ -83,6 +83,8 @@ impl ArchetypeStorageBackend {
 impl storage::Backend for ArchetypeStorageBackend {
     type Data = Vec<ComponentInstance>;
     type AddData<'a> = &'a [ComponentInstance];
+    type Output = ();
+
     fn swap_remove(&mut self, target: usize) -> Vec<ComponentInstance> {
         let mut removed = Vec::with_capacity(self.components.len());
         for (k, v) in &mut self.components {
@@ -115,5 +117,14 @@ impl storage::Backend for ArchetypeStorageBackend {
 
     fn is_empty(&self) -> bool {
         self.count == 0
+    }
+
+
+    fn try_get<'a>(&'a self, index: usize) -> Option<&'a Self::Output> {
+        panic!("Indexing an archetype storage backend is not allowed! You should be doing using the dense storage from self.components instead!")
+    }
+
+    fn try_get_mut<'a>(&'a mut self, index: usize) -> Option<&'a mut Self::Output> {
+        panic!("Indexing an archetype storage backend is not allowed! You should be doing using the dense storage from self.components instead!")
     }
 }

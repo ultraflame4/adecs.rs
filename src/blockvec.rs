@@ -81,6 +81,7 @@ impl BlockVec {
 
 impl storage::Backend for BlockVec {
     type Data = Vec<u8>;
+    type Output = [u8];
 
     type AddData<'a> = &'a [u8];
 
@@ -99,6 +100,14 @@ impl storage::Backend for BlockVec {
 
     fn is_empty(&self) -> bool {
         BlockVec::is_empty(&self)
+    }
+
+    fn try_get<'a>(&'a self, index: usize) -> Option<&'a Self::Output> {
+        Some(&self.index(index))
+    }
+
+    fn try_get_mut<'a>(&'a mut self, index: usize) -> Option<&'a mut Self::Output> {
+        Some(&mut self[index])
     }
 }
 

@@ -1,12 +1,7 @@
 use std::collections::HashMap;
 
 use crate::{
-    archetype::{Archetype, ArchetypeId},
-    component::{ComponentId, ComponentInstance, ComponentType},
-    entity::Entity,
-    errors::WorldError,
-    static_components::StaticComponent,
-    storage::{DenseStorage, SparseIndex},
+    archetype::{Archetype, ArchetypeId}, component::{ComponentId, ComponentInstance, ComponentType, HasComponentId}, entity::Entity, errors::WorldError, static_components::StaticComponent, storage::{DenseStorage, SparseIndex},
 };
 
 pub type ComponentTypes = HashMap<ComponentId, ComponentType>;
@@ -75,6 +70,11 @@ impl World {
         let entity_data = self.entities.remove(entity.0)?;
         let archetype = self.archetypes.get_mut(&entity_data.archetype)?;
         archetype.remove(entity_data.sparse)
+    }
+
+    /// Remove components from an entity
+    pub fn remove_components(&mut self, entity: Entity, components: &[impl HasComponentId]){
+        let archetype = self.entities
     }
 }
 

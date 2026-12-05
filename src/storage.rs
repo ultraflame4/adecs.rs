@@ -1,7 +1,11 @@
+use std::ops::{Index, IndexMut};
 
 pub trait Backend {
     type Data;
     type AddData<'a>;
+    type Output: ?Sized;
+    fn try_get<'a>(&'a self, index: usize) -> Option<&'a Self::Output>;
+    fn try_get_mut<'a>(&'a mut self, index: usize) -> Option<&'a mut Self::Output>;
     fn swap_remove(&mut self, target: usize) -> Self::Data;
     fn push(&mut self, value: Self::AddData<'_>);
     fn len(&self) -> usize;
@@ -10,6 +14,7 @@ pub trait Backend {
 impl<T> Backend for Vec<T> {
     type Data = T;
     type AddData<'a> = T;
+    type Output = T;
     fn swap_remove(&mut self, target: usize) -> T {
         Vec::swap_remove(self, target)
     }
@@ -24,6 +29,14 @@ impl<T> Backend for Vec<T> {
 
     fn is_empty(&self) -> bool {
         Vec::is_empty(self)
+    }
+
+    fn try_get<'a>(&'a self, index: usize) -> Option<&'a Self::Output> {
+        self.get(index)
+    }
+
+    fn try_get_mut<'a>(&'a mut self, index: usize) -> Option<&'a mut Self::Output> {
+        self.get_mut(index)
     }
 }
 
@@ -115,6 +128,14 @@ impl<S: Backend> DenseStorage<S> {
         self._swap_remove(sparse_index)
     }
 
+    pub fn get(&self, sparse_index: SparseIndex) -> Option<&S::Output> {
+        let dest = self.sparse[sparse_index.0]?;
+        self.dense.try_get(dest.0)
+    }
+    pub fn get_mut(&mut self, sparse_index: SparseIndex) -> Option<&mut S::Output> {
+        let dest = self.sparse[sparse_index.0]?;
+        self.dense.try_get_mut(dest.0)
+    }
     /// Stores an item.
     pub fn add(&mut self, item: S::AddData<'_>) -> SparseIndex {
         // Add to dense first
