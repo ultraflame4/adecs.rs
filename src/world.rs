@@ -74,7 +74,8 @@ impl World {
 
     /// Remove components from an entity
     pub fn remove_components(&mut self, entity: Entity, components: &[impl HasComponentId]){
-        let archetype = self.entities
+        let meta = self.entities.get_mut(entity.0).expect("Invalid entity!");
+        todo!()
     }
 }
 
