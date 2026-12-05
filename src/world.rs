@@ -123,16 +123,19 @@ impl World {
     ///
     /// **Params**
     /// - `filter` - List of components to remove
-    pub fn add_components(&mut self, entity: Entity, components: &[ComponentInstance]) {
+    pub fn add_components(&mut self, entity: Entity, add: impl Iterator<Item = ComponentInstance>) {
         let entity_data = self.entities.get_mut(entity.0).expect("Unknown entity!");
         let archetype = self
             .archetypes
             .get_mut(&entity_data.archetype)
             .expect("Invalid entity!");
 
-        let components = archetype
+        let mut components = archetype
             .remove(entity_data.sparse)
             .expect("Entity already removed!");
+
+        // Add the components
+        components.extend(add);
 
         let new_archetype = self.archetypes.for_ctypes(&components);
         let sparse = new_archetype.insert(&components);
