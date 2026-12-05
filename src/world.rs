@@ -110,8 +110,29 @@ impl World {
             .remove(entity_data.sparse)
             .expect("Entity already removed!")
             .into_iter()
-            .filter(|x| filter.contains(&x.ty.id))
+            // Filter the entities components to remove unwanted components
+            .filter(|x| !filter.contains(&x.ty.id))
             .collect::<Vec<_>>();
+
+        let new_archetype = self.archetypes.for_ctypes(&components);
+        let sparse = new_archetype.insert(&components);
+        entity_data.sparse = sparse;
+        entity_data.archetype = new_archetype.id;
+    }
+    /// Add components to an entity
+    ///
+    /// **Params**
+    /// - `filter` - List of components to remove
+    pub fn add_components(&mut self, entity: Entity, components: &[ComponentInstance]) {
+        let entity_data = self.entities.get_mut(entity.0).expect("Unknown entity!");
+        let archetype = self
+            .archetypes
+            .get_mut(&entity_data.archetype)
+            .expect("Invalid entity!");
+
+        let components = archetype
+            .remove(entity_data.sparse)
+            .expect("Entity already removed!");
 
         let new_archetype = self.archetypes.for_ctypes(&components);
         let sparse = new_archetype.insert(&components);
