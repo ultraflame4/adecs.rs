@@ -12,7 +12,7 @@ mod unsafe_utils;
 pub mod world;
 
 #[cfg(feature = "macros")]
-pub use adecs_macros::static_component;
+pub use adecs_macros::{StaticComponent, static_component};
 
 #[cfg(test)]
 mod tests {
