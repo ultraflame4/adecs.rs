@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 
-use ecs_aecs::{component::QueryFilter, static_components::StaticComponent, world::World};
+use adecs::{component::QueryFilter, static_components::StaticComponent, world::World};
 mod _shared;
 pub use _shared::*;
 // ---------------------------------------------------------------------------

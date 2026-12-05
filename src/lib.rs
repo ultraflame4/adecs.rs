@@ -9,6 +9,7 @@ pub mod static_components;
 mod storage;
 mod unsafe_utils;
 pub mod world;
+pub mod spawn;
 
 #[cfg(test)]
 mod tests {
@@ -35,12 +36,11 @@ mod tests {
 
         // Spawn entity
         {
-            world
-                .build_entity()
-                .attach(ctype_a.new_instance(vec![]))
-                .attach(ctype_b.new_instance(vec![]))
-                .attach_static(TestComponent(10))
-                .finish();
+            world.spawn((
+                ctype_a.new_instance(vec![]),
+                ctype_b.new_instance(vec![]),
+                TestComponent(10),
+            ));
         }
 
         let filter = QueryFilter::from_slice(&[ctype_a, ctype_b]);

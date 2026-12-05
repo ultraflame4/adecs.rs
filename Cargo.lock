@@ -3,6 +3,22 @@
 version = 4
 
 [[package]]
+name = "adecs"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bevy_ecs",
+ "bumpalo",
+ "criterion",
+ "hecs",
+ "indexmap",
+ "rand",
+ "thiserror",
+ "zerocopy",
+ "zerocopy-derive",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -524,22 +540,6 @@ name = "downcast-rs"
 version = "2.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
-
-[[package]]
-name = "ecs-aecs"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bevy_ecs",
- "bumpalo",
- "criterion",
- "hecs",
- "indexmap",
- "rand",
- "thiserror",
- "zerocopy",
- "zerocopy-derive",
-]
 
 [[package]]
 name = "either"

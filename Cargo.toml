@@ -1,5 +1,5 @@
 [package]
-name = "ecs-aecs"
+name = "adecs"
 version = "0.1.0"
 edition = "2024"
 

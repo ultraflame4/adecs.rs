@@ -1,6 +1,6 @@
 use std::ops::{Add, AddAssign};
 
-use ecs_aecs::static_components::StaticComponent;
+use adecs::static_components::StaticComponent;
 use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout};
 
 #[cfg(not(feature = "benchmark-lite"))]
